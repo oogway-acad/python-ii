@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commit and rollback</title>
+<meta name="description" content="Run the safe money transfer one line at a time. Compare what the program sees with what is saved in the file, cut the power at any moment, or leave out the rollback.">
+<meta name="topic" content="6.6">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.stage h2:not(:first-child) { margin-top: 14px; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 130px; overflow-y: auto; } }
+.err, .msg, .hint { overflow-wrap: anywhere; }
+@media (min-width: 900px) { .below { grid-column: 2 / -1; } }
+@media (max-width: 899px) { .near { order: -1; } }
+code, .msg b { white-space: pre-wrap; }
+.dbs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.db { border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.db h3 { font-size: 14px; margin: 0 0 4px; }
+.db.file { border-color: var(--ok); }
+.db.diff { border-color: var(--warn); background: var(--warn-soft); }
+.db.gone { border-style: dashed; color: var(--muted); }
+.db td { font: 600 15px ui-monospace, monospace; overflow-wrap: anywhere; } .db td:last-child { text-align: right; padding-right: 0; }
+.db tr.now td { background: var(--hl); }
+.db tr:last-child td { border-bottom: 0; font-weight: 400; font-size: 13px; }
+.badge { display: inline-block; border-radius: 8px; padding: 5px 10px; font-size: 14px; border: 1.5px solid var(--line); margin: 10px 0 4px; }
+.badge.open { background: var(--warn-soft); border-color: var(--warn); }
+#bCut { border-color: var(--bad); color: var(--bad); width: 100%; margin-top: 8px; min-height: 42px; }
+@media (max-width: 899px) { #bCut { margin-bottom: 8px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Commit and rollback</h1>
+  <p>A transfer needs two updates. Both must be saved, or neither.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>Program</h2>
+    <div class="field"><label for="calls">Calls, one on each line</label>
+      <textarea id="calls" rows="5" style="width:100%" spellcheck="false" autocapitalize="off"></textarea></div>
+    <div class="field"><label for="ver">The <code>transfer()</code> function</label><select id="ver">
+      <option value="safe">As in the notes</option><option value="noroll">No rollback: pass in except</option><option value="each">Commit after each UPDATE</option><option value="nocommit">The commit is forgotten</option></select></div>
+    <button id="bStart" class="primary wide">Start</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="hint">Sita starts with Rs 2000 and Ram with Rs 300, both saved. Here the database is a file, <code>bank.db</code>, so you can see what stays after the program ends.</p>
+  </section>
+
+  <section class="panel stage" aria-label="The transaction">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <div class="dbs"><div class="db" id="see"></div><div class="db file" id="disk"></div></div>
+    <div class="badge" id="badge"></div>
+    <button id="bCut">Power cut now</button>
+  </section>
+  <section class="panel near" aria-label="Code"><h2>Code running</h2><pre id="code" tabindex="0"></pre></section>
+  <section class="panel" aria-label="Output"><h2>Output</h2><pre class="out" id="out" tabindex="0"></pre></section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+const code = s => `<code>${esc(s)}</code>`;
+class Limit extends Error {}
+const CALLS = 'transfer("Sita", "Ram", 500)\ntransfer("Sita", "Ram", 9000)\ntransfer("Gita", "Ram", 100)';
+function source(v) {
+  const L = [], at = {}, add = (k, s) => { at[k] = L.length; L.push(s); };
+  add('def', 'def transfer(sender, receiver, amount):'); add('try', '    try:'); add('if0', '        if amount <= 0:'); add('raise0', '            raise ValueError("amount must be above 0")');
+  add('for', '        for name, change in [(receiver, amount),'); add('for2', '                             (sender, -amount)]:'); add('upd', '            cur.execute("UPDATE accounts SET balance = "'); add('upd2', '                        "balance + ? WHERE name = ?",'); add('upd3', '                        (change, name))');
+  add('rc', '            if cur.rowcount == 0:'); add('raise', '                raise ValueError(f"no account for {name}")'); if (v === 'each') add('ceach', '            conn.commit()');
+  add('exc', '    except (ValueError, sqlite3.Error) as e:'); if (v !== 'noroll') add('roll', '        conn.rollback()'); else add('pass', '        pass                 # no rollback!'); add('canc', '        print("Cancelled:", e)');
+  add('else', '    else:'); if (v === 'safe' || v === 'noroll') add('commit', '        conn.commit()'); add('sent', '        print("Sent Rs", amount)'); add('show', '    print("  ", cur.execute("SELECT * FROM accounts").fetchall())');
+  return { L, at };
+}
+function parseCalls(t) {
+  const out = []; t.split('\n').forEach((l, i) => { if (!l.trim()) return; const m = /^\s*transfer\s*\(\s*(["'])([^"'\\]*)\1\s*,\s*(["'])([^"'\\]*)\3\s*,\s*(-?\d+)\s*\)\s*$/.exec(l);
+    if (!m) throw new Limit(`Line ${i + 1}: write a call such as transfer("Sita", "Ram", 500), with a whole number.`); if (m[5].replace('-', '').length > 9) throw new Limit(`Line ${i + 1}: use an amount of at most 9 digits.`); out.push({ s: m[2], r: m[4], a: +m[5], src: l.trim() }); });
+  if (!out.length) throw new Limit('Type at least one call.'); if (out.length > 8) throw new Limit('Use at most 8 calls.'); return out;
+}
+const py = a => '[' + a.map(([n, b]) => `('${n}', ${b})`).join(', ') + ']', copy = a => a.map(x => [...x]);
+function build(calls, v) {
+  const { L, at: A } = source(v), fs = []; let see = [['Sita', 2000], ['Ram', 300]], disk = copy(see), open = false, out = '';
+  const push = (msg, k, x = {}) => fs.push({ msg, line: k == null ? null : A[k], code: L, see: copy(see), disk: copy(disk), open, out, ...x });
+  const commit = () => { disk = copy(see); open = false; };
+  push('Both balances are saved. No transaction is open. Predict the balances after every call, then press Step.');
+  for (const c of calls) {
+    const call = code(c.src); push(`Call ${call}.`, 'def'); let err = null;
+    if (c.a <= 0) { err = 'amount must be above 0'; push(`The amount is ${num(c.a)}, so we raise a ValueError before any change.`, 'raise0', { kind: 'bad' }); }
+    else for (const [name, ch] of [[c.r, c.a], [c.s, -c.a]]) {
+      const row = see.find(r => r[0] === name), was = open; open = true;
+      if (row && row[1] + ch < 0) { err = 'CHECK constraint failed: balance >= 0'; push(`${esc(name)} would have ${row[1]} − ${-ch} = ${num(row[1] + ch)}. The <b>CHECK</b> refuses this UPDATE: an IntegrityError. ${ch < 0 && open ? (v === 'each' ? 'The first update is already committed.' : 'The first update is still waiting in the open transaction.') : ''}`, 'upd', { kind: 'bad', at: name }); break; }
+      if (row) row[1] += ch; push(`${was ? '' : 'An UPDATE opens a <b>transaction</b>. '}${row ? `${esc(name)}: ${row[1] - ch} ${ch < 0 ? '−' : '+'} ${Math.abs(ch)} = <b>${row[1]}</b>. Only this program sees the change; the file still has the old value.` : `No row has the name ${esc(name)}. SQL changes nothing and gives <b>no error</b>.`}`, 'upd', { at: name, kind: 'warn' });
+      if (!row) { err = `no account for ${name}`; push(`${code('rowcount')} is 0, so we raise a ValueError ourselves.`, 'raise', { kind: 'bad' }); break; }
+      if (v === 'each') { commit(); push(`${code('commit()')} after this one UPDATE: the half-finished transfer is now saved. If something fails next, it cannot be taken back.`, 'ceach', { kind: 'warn' }); }
+    }
+    if (err) {
+      if (v === 'noroll') push(`The handler does nothing. ${open ? 'The changes made so far <b>stay in the open transaction</b>.' : ''}`, 'pass', { kind: 'warn' });
+      else { const had = open && JSON.stringify(see) !== JSON.stringify(disk); see = copy(disk); open = false; push(had ? `${code('rollback()')} cancels every change since the last commit. The balances are the same as in the file again.` : `${code('rollback()')}: there is nothing to cancel since the last commit.`, 'roll', { kind: 'ok' }); }
+      out += `Cancelled: ${err}\n`; push('Tell the user what happened.', 'canc');
+    } else {
+      if (v === 'safe' || v === 'noroll') { const extra = open && see.reduce((s, r) => s + r[1], 0) !== disk.reduce((s, r) => s + r[1], 0); commit(); push(`Every step worked, so ${code('commit()')} saves the changes in the file.${extra ? ' <b>It also saves the leftover change of the failed transfer: free money!</b>' : ''}`, 'commit', { kind: extra ? 'bad' : 'ok' }); }
+      out += `Sent Rs ${c.a}\n`; push(`Print the message.${v === 'nocommit' ? ' The program looks correct, but nothing was committed.' : ''}`, 'sent');
+    }
+    out += `   ${py(see)}\n`; push(`${code('SELECT')} on the same connection shows what <b>this program</b> sees.`, 'show');
+  }
+  const lost = JSON.stringify(see) !== JSON.stringify(disk), total = disk.reduce((s, r) => s + r[1], 0); open = false; see = copy(disk);
+  push(`The program ends with ${code('conn.close()')}. ${lost ? '<b>The changes that were not committed are lost.</b> ' : ''}The file keeps ${disk.map(([n, b]) => `${n} ${b}`).join(', ')}. Total: Rs ${total}${total === 2300 ? ', as at the start.' : ', but it was Rs 2300 at the start!'}`, null, { kind: lost || total !== 2300 ? 'bad' : 'ok', end: true });
+  return fs;
+}
+function begin() {
+  $('err').textContent = '';
+  try { load(build(parseCalls($('calls').value), $('ver').value)); return true; } catch (e) { if (!(e instanceof Limit)) throw e; $('err').textContent = e.message; return false; }
+}
+function cut() {
+  stop(); const f = frames[at]; if (f.end) return; const lost = JSON.stringify(f.see) !== JSON.stringify(f.disk), t = f.disk.reduce((s, r) => s + r[1], 0);
+  frames = [...frames.slice(0, at + 1), { ...f, line: null, kind: t === 2300 ? 'ok' : 'bad', end: true, cut: true, open: false, see: f.disk, msg: `<b>Power cut!</b> The program is gone. ${lost ? 'Its changes were not committed, so the file has the old values' : 'The file keeps everything that was committed'}: ${f.disk.map(([n, b]) => `${n} ${b}`).join(', ')}. Total: Rs ${t}${t === 2300 ? '. No money is lost. Press Start to run again.' : '. <b>The money is wrong now.</b> Press Start to run again.'}` }];
+  go(at + 1);
+}
+function draw(f) {
+  const tab = (t, rows, now) => `<h3>${t}</h3><table>${rows.map(([n, b]) => `<tr${n === now ? ' class="now"' : ''}><td>${n}</td><td>${b}</td></tr>`).join('')}<tr><td>total</td><td>${rows.reduce((s, r) => s + r[1], 0)}</td></tr></table>`, diff = JSON.stringify(f.see) !== JSON.stringify(f.disk);
+  $('see').className = 'db' + (f.end ? ' gone' : diff ? ' diff' : ''); $('see').innerHTML = f.end ? '<h3>This program sees</h3><p class="hint">The program has ended.</p>' : tab('This program sees', f.see, f.at);
+  $('disk').innerHTML = tab('Saved in bank.db', f.disk);
+  $('badge').className = 'badge' + (f.open ? ' open' : ''); $('badge').innerHTML = f.end ? 'No connection' : f.open ? `Transaction: <b>open</b>${diff ? ', changes waiting' : ', nothing changed yet'}` : 'Transaction: <b>idle</b>, nothing waiting';
+  $('out').textContent = f.out; $('bCut').setAttribute('aria-disabled', !!f.end);
+}
+function reset() { $('calls').value = CALLS; $('ver').value = 'safe'; begin(); }
+$('bStart').onclick = () => { if (begin()) toStage(); }; $('ver').onchange = begin; $('bCut').onclick = cut;
+reset();
+
+window.selfTest = async () => {
+  const run = (v, c = CALLS) => { $('ver').value = v; $('calls').value = c; if (!begin()) return $('err').textContent; while (at < frames.length - 1) $('bStep').click(); return $('out').textContent; }, file = () => frames.at(-1).disk.join(' ');
+  same(run('safe'), "Sent Rs 500\n   [('Sita', 1500), ('Ram', 800)]\nCancelled: CHECK constraint failed: balance >= 0\n   [('Sita', 1500), ('Ram', 800)]\nCancelled: no account for Gita\n   [('Sita', 1500), ('Ram', 800)]\n", 'transfer.py'); same(file(), 'Sita,1500 Ram,800', 'file');
+  same(run('noroll', 'transfer("Sita", "Ram", 9000)\ntransfer("Sita", "Ram", 100)'), "Cancelled: CHECK constraint failed: balance >= 0\n   [('Sita', 2000), ('Ram', 9300)]\nSent Rs 100\n   [('Sita', 1900), ('Ram', 9400)]\n", 'callout: no rollback'); same(file(), 'Sita,1900 Ram,9400', 'callout: free money is saved');
+  same(run('nocommit', 'transfer("Sita", "Ram", 500)'), "Sent Rs 500\n   [('Sita', 1500), ('Ram', 800)]\n", 'no commit looks correct'); same(file(), 'Sita,2000 Ram,300', 'but nothing is saved');
+  run('each', 'transfer("Sita", "Ram", 9000)'); same(file(), 'Sita,2000 Ram,9300', 'commit after each UPDATE');
+  run('safe'); go(0); while (!/Ram: 300/.test(frames[at].msg)) $('bStep').click(); same(frames[at].see.join(' '), 'Sita,2000 Ram,800', 'only Ram changed'); $('bCut').click(); same(frames[at].cut + file(), 'trueSita,2000 Ram,300', 'power cut between the updates');
+  $('bStep').click(); $('bCut').click(); same(frames.filter(f => f.cut).length, 1, 'one power cut');
+  same(/Cancelled: amount must be above 0/.test(run('safe', 'transfer("Sita", "Ram", 0)')), true, 'amount 0'); same(/Line 1: write a call/.test(run('safe', 'transfer(Sita, Ram, x)')), true, 'bad call'); same(run('safe', ''), 'Type at least one call.', 'no calls');
+  run('safe', 'transfer("<b>x", "Ram", 5)'); same($('msg').querySelector('b b, img'), null, 'markup stays text');
+  reset();
+};
+}
+</script>
+</body>
+</html>

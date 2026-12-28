@@ -1,0 +1,80 @@
+{
+  "unit": 1,
+  "verdict": "PASS",
+  "score": 8.7,
+  "criteria": {"accuracy": 9, "coverage": 9, "clarity": 8, "active_learning": 8, "examples_visuals": 9, "exam_readiness": 9},
+  "verify_script": "exit 0 on 3.12.3 (/usr/bin/python3), 3.14.6 (uv) and 3.15.0b3 (uv), 18 REPL + 30 script + 8 sample runs; independently recomputed fee_growth (3 years, 100,776.96), halve.py (6, 78.125), multiples.py (14, 2107), Q2 slices of 'Biratnagar', set print {12, 5, 7}, the 1.5 spec table rows and the 1.4 check-2 ValueError text on 3.12 vs 3.14 - all match. Lint: 0 errors, 8634 words = 160% of 5400 (inside the 165% allowance).",
+  "issues": [
+    {
+      "severity": "major",
+      "location": "1.6 Operators in Python, sentence before the operator table: 'Python I, Unit 3 covered most of these. Membership and identity are new:'",
+      "problem": "Wrong back-reference. Python I Unit 3 already taught both ('### Two more operators, briefly: `in` and `is`', and its precedence table lists `in`, `not in`, `is`, `is not`). Python I Unit 5 also has '### Membership with in'. A student told these are new will not look back at Python I.",
+      "fix": "Replace with: 'Python I, Unit 3 covered all of these; membership (`in`) and identity (`is`) were only met briefly there, so they get a closer look here.'"
+    },
+    {
+      "severity": "minor",
+      "location": "1.1 An Introduction to Python, version paragraph: 'checked on 3.14 and a 3.15 pre-release (December 2026)'",
+      "problem": "Python 3.15.0 final was scheduled for October 2026 (PEP 790), so in December 2026 the phrase suggests 3.15 is still unreleased. The paragraph is also one long, dense sentence about traceback details (`~~~^^^`, `<python-input-0>`), which is hard for second-language readers who are meeting tracebacks again here.",
+      "fix": "Write 'checked on 3.14 and 3.15 (December 2026)' and split the rest into two short sentences: 'Newer versions may show a few extra lines in an error report. The last line, the error itself, is the same.'"
+    },
+    {
+      "severity": "minor",
+      "location": "1.1 definition and Figure 1.2 / paragraph after it ('The compiler reads the whole file first'); 1.3 definition ('Unicode characters')",
+      "problem": "'Compiler' and 'Unicode' are used but not defined in this unit, and 1.1 is the only review topic with no 'see Python I' pointer. (Python I Unit 1 defines compiler and bytecode; Python I Unit 2 defines Unicode.)",
+      "fix": "Add to the 1.1 definition box: 'The **compiler** is the part of Python that checks the grammar of the whole file and turns it into bytecode (Python I, Unit 1).' In 1.3, add '(Unicode: a world standard that gives every character of every writing system a number; Python I, Unit 2)'."
+    },
+    {
+      "severity": "minor",
+      "location": "1.4 definition: '**`print(*values, sep=\" \", end=\"\\n\")`**'; 1.5 Figure 1.5 / paragraph after it and table row '.2f | fixed point'",
+      "problem": "The `*values` notation (variable arguments) is not taught until Unit 2 and is not explained here. 'Fixed-point' is used as a type name without a definition.",
+      "fix": "Write the signature as `print(value1, value2, ..., sep=\" \", end=\"\\n\")`. Define once in 1.5: 'type `f` (**fixed-point**) shows a number with a fixed number of digits after the decimal point.'"
+    },
+    {
+      "severity": "minor",
+      "location": "1.5 definition: 'Its main parts, in order, are `[fill][align][width][,][.precision][type]`' vs. table row '`05d` | width 5, pad with zeros'",
+      "problem": "`05d` uses the `0` flag, which is not in the stated six-part grammar. A student who applies 'every part optional, order fixed' cannot explain where the 0 belongs.",
+      "fix": "Under the table, add: 'A `0` just before the width pads numbers with zeros; it is a shortcut for fill `0` with right alignment.'"
+    },
+    {
+      "severity": "minor",
+      "location": "1.3 string-method table, Testing row: '`isdigit()`, `isalpha()`, `isalnum()`, `isspace()` | True/False for every character'",
+      "problem": "This is vague and reads as if the method returns one result per character. It also leaves out the empty-string case (`''.isdigit()` is False).",
+      "fix": "Change the result cell to: 'True if the string is not empty and every character is a digit / letter / letter-or-digit / space'."
+    },
+    {
+      "severity": "minor",
+      "location": "1.9 Figure 1.8 'An if-elif-else chain takes exactly one path'",
+      "problem": "The flowchart starts at `weight <= 1?`, but courier.py first tests `weight <= 0` ('Invalid weight'). The diagram and the code it explains do not match.",
+      "fix": "Add a first decision `B0{weight <= 0?}` -->|True| `[print Invalid]`, -->|False| into the existing `weight <= 1?` node."
+    },
+    {
+      "severity": "minor",
+      "location": "1.4 Simple Input & Output, 1.6 Operators, 1.9 if statement (no `try` callout)",
+      "problem": "1.4 is one of the topics the brief says to treat in depth (print sep/end), and 1.9 is procedural. Neither has a `try` problem, so the student never writes their own sep/end line or if-chain.",
+      "fix": "Add a `try` to 1.4: 'Print the date 15/12/2026 from three variables using one print() with sep, then print Loading... on one line using end.' Steps 1-2 done, answer in Answers. Optionally add a 1.9 `try` that grades marks with if/elif/else, strictest test first."
+    },
+    {
+      "severity": "minor",
+      "location": "Answers, 1.1 check 3",
+      "problem": "Two of the four example features ('supports object-oriented programming', 'free and runs on Windows and Linux lab PCs') are not taught in the unit body. The style note says model answers use only facts taught in the unit.",
+      "fix": "Limit the example to the three features in the 1.1 table (readable syntax, dynamic typing, large standard library with tkinter/sqlite3), or add 'free and open source' and 'object-oriented' as rows of that table."
+    },
+    {
+      "severity": "minor",
+      "location": "Practice questions Q5: 'Differentiate between `break` and `continue`. *[2 marks · Remember]*'",
+      "problem": "'Differentiate' asks the student to compare, which is the Understand level, not Remember.",
+      "fix": "Change the tag to *[2 marks · Understand]*."
+    },
+    {
+      "severity": "minor",
+      "location": "1.12 heading/definition 'The range statement'",
+      "problem": "The syllabus calls range a 'statement', but it is a built-in type/function. The notes say `range()` without pointing out the mismatch, so a student may repeat 'range statement' in an exam.",
+      "fix": "Add one sentence after the definition: 'The syllabus calls it a statement, but `range` is really a built-in type that you call like a function.'"
+    }
+  ],
+  "strengths": [
+    "Every code block and output is checked by the verify script against the notes on three Python versions, including the error messages and sample runs.",
+    "1.3 and 1.5 go genuinely deeper than Python I (split vs split(' '), find vs index, the format mini-language, the 2.675 rounding trap, the lakh-grouping limit), as the brief asked.",
+    "The other Python I back-references (Unit 2: data types, input, f-strings, NoneType; Unit 4: conditional expression; Unit 5: list slicing; Unit 6: tuples/sets/dicts; Unit 1: indentation) were each checked against the Python I units and are correct."
+  ]
+}

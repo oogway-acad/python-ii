@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Format specification builder</title>
+<meta name="description" content="Build a format specification part by part and watch it turn a number or a text into its final form: digits, commas, width, alignment and fill.">
+<meta name="topic" content="1.5">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.stage h2:not(:first-child) { margin-top: 14px; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 130px; overflow-y: auto; } }
+.err, .msg, .hint { overflow-wrap: anywhere; }
+@media (min-width: 900px) { .below { grid-column: 2 / -1; } }
+@media (max-width: 899px) { .near { order: -1; } }
+code, .msg b { white-space: pre-wrap; }
+.code { font: 600 18px/1.5 ui-monospace, monospace; background: var(--code-bg); border-radius: 8px; padding: 8px 12px; overflow-wrap: anywhere; margin-bottom: 12px; }
+.code b { background: var(--hl); border-radius: 4px; }
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+.part { border: 1.5px solid var(--line); border-radius: 8px; text-align: center; padding: 6px 4px; }
+.part i { display: block; font: 12px system-ui, sans-serif; color: var(--muted); }
+.part b { display: block; font: 600 20px/1.4 ui-monospace, monospace; white-space: pre; }
+.part small { display: block; font-size: 12px; line-height: 1.3; color: var(--muted); }
+.part.set { border-color: var(--accent); background: var(--accent-soft); }
+.part.now { outline: 3px solid var(--warn); }
+.cells { display: flex; flex-wrap: wrap; gap: 3px; min-height: 64px; align-items: flex-end; }
+.cells span { min-width: 27px; text-align: center; font: 600 18px/36px ui-monospace, monospace; border: 1.5px solid var(--accent); border-radius: 5px; background: var(--accent-soft); }
+.cells span u { display: block; text-decoration: none; font: 11px/14px ui-monospace, monospace; color: var(--muted); border-top: 1px solid var(--line); background: var(--panel); border-radius: 0 0 4px 4px; }
+.cells span.pad { border: 1.5px dashed var(--warn); background: var(--warn-soft); }
+@media (max-width: 899px) { .cells span { min-width: 24px; } }
+.six { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.six input, .six select { padding: 8px 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Format specification builder</h1>
+  <p>The part after the colon in <code>f"{value:spec}"</code>: what each piece does, in order.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>Value and specification</h2>
+    <div class="field"><label for="ex">Example from the notes</label><select id="ex"></select></div>
+    <div class="field"><label for="val">Value: a number, or text in quotes</label><input id="val" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></div>
+    <div class="field"><label for="spec">Specification (after the colon)</label><input id="spec" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30"></div>
+    <p class="err" id="err" role="alert"></p>
+    <h2>Or choose the parts</h2>
+    <div class="six">
+      <div><label for="pFill">fill</label><input id="pFill" type="text" maxlength="2" autocomplete="off"></div>
+      <div><label for="pAlign">align</label><select id="pAlign"><option value="">none</option><option value="&lt;">&lt;</option><option value="&gt;">&gt;</option><option value="^">^</option></select></div>
+      <div><label for="pWidth">width</label><input id="pWidth" type="text" inputmode="numeric" maxlength="3" autocomplete="off"></div>
+      <div><label for="pComma">comma</label><select id="pComma"><option value="">none</option><option value=",">,</option></select></div>
+      <div><label for="pPrec">.precision</label><input id="pPrec" type="text" inputmode="numeric" maxlength="2" autocomplete="off"></div>
+      <div><label for="pType">type</label><select id="pType"><option value="">none</option><option>d</option><option>f</option><option>%</option><option>s</option></select></div>
+    </div>
+    <p class="hint">This page knows the parts taught in the notes: <code>[fill][align][width][,][.precision][type]</code>, with the types <code>d f % s</code>.</p>
+  </section>
+
+  <section class="panel stage" aria-label="From value to text">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <div class="code" id="fs"></div>
+    <div class="parts" id="parts"></div>
+    <h2>The text so far, one box for each character</h2>
+    <div class="cells" id="cells"></div>
+  </section>
+
+  <section class="panel below" aria-label="In Python"><h2>In Python</h2><pre class="out" id="py" tabindex="0"></pre>
+  <p class="hint" id="note"></p></section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+// ---- Python numbers and values. int = BigInt, float = Number, so 2 and 2.0 stay different. ----
+class PyErr extends Error { constructor(type, msg, args) { super(msg); this.type = type; this.args = args || (msg ? [msg] : []); } }  // an error real Python gives too
+class Limit extends Error {}                                                            // something this page does not support
+const isInt = v => typeof v === 'bigint', isFloat = v => typeof v === 'number', isStr = v => typeof v === 'string';
+const isNum = v => isInt(v) || isFloat(v) || typeof v === 'boolean';
+const typeName = v => v === null ? 'NoneType' : isInt(v) ? 'int' : isFloat(v) ? 'float' : isStr(v) ? 'str' : typeof v === 'boolean' ? 'bool' : v.cls ? v.cls.name : v.k;
+function floatRepr(x) {
+  if (x === 0) return Object.is(x, -0) ? '-0.0' : '0.0';
+  const [m, e] = Math.abs(x).toExponential().split('e'), d = m.replace('.', ''), k = +e;
+  const s = k < -4 || k >= 16 ? d[0] + (d.length > 1 ? '.' + d.slice(1) : '') + 'e' + (k < 0 ? '-' : '+') + String(Math.abs(k)).padStart(2, '0')
+    : k < 0 ? '0.' + '0'.repeat(-k - 1) + d
+    : d.length <= k + 1 ? d.padEnd(k + 1, '0') + '.0' : d.slice(0, k + 1) + '.' + d.slice(k + 1);
+  return (x < 0 ? '-' : '') + s;
+}
+function strRepr(s) {
+  const q = s.includes("'") && !s.includes('"') ? '"' : "'";
+  return q + [...s].map(c => c === q || c === '\\' ? '\\' + c : c === '\n' ? '\\n' : c === '\t' ? '\\t' : c === '\r' ? '\\r'
+    : c !== ' ' && /[\p{C}\p{Z}]/u.test(c) ? (n => n < 256 ? '\\x' + n.toString(16).padStart(2, '0') : '\\u' + n.toString(16).padStart(4, '0'))(c.codePointAt(0)) : c).join('') + q;
+}
+function repr(v) {
+  if (v === null) return 'None';
+  if (typeof v === 'boolean') return v ? 'True' : 'False';
+  if (isInt(v)) return String(v);
+  if (isFloat(v)) return floatRepr(v);
+  if (isStr(v)) return strRepr(v);
+  if (v.k === 'tuple') return '(' + v.v.map(repr).join(', ') + (v.v.length === 1 ? ',' : '') + ')';
+  if (v.k === 'list') return '[' + v.v.map(repr).join(', ') + ']';
+  if (v.k === 'range') return `range(${v.a[0]}, ${v.a[1]}${v.a[2] === 1n ? '' : ', ' + v.a[2]})`;
+  if (v.k === 'dict') return '{' + v.e.map(([a, b]) => repr(a) + ': ' + repr(b)).join(', ') + '}';
+  if (v.k === 'set') return v.v.length ? '{' + v.v.map(repr).join(', ') + '}' : 'set()';
+  if (v.k === 'type') return `<class '${v.own ? '__main__.' : ''}${v.name}'>`;
+  if (v.cls) return `${v.cls.name}(${v.args.map(repr).join(', ')})`;
+  return `<${v.k} ${v.name || ''}>`;
+}
+const noStr = v => { throw new Limit(`Python shows a ${v.it ? v.k : 'function'} with its memory address, which is different on every run. Use the values inside it instead.`); };
+const str = v => v?.it || v?.k === 'function' || v?.b ? noStr(v) : isStr(v) ? v : v?.cls ? v.msg : repr(v);
+const truth = v => v === null ? false : typeof v === 'boolean' ? v : isInt(v) ? v !== 0n : isFloat(v) ? v !== 0 : isStr(v) ? v !== '' : v.v ? v.v.length > 0 : v.e ? v.e.length > 0 : true;
+const bits = n => (n < 0n ? -n : n).toString(2).length;
+const abs = n => n < 0n ? -n : n;
+// n / d as the nearest float, worked out with whole numbers so that no rounding step is lost
+function ratio(n, d) {
+  const neg = (n < 0n) !== (d < 0n); n = abs(n); d = abs(d);
+  if (n === 0n) return neg ? -0 : 0;
+  const k = bits(n) - bits(d) - 66, a = k < 0 ? n << BigInt(-k) : n, b = k > 0 ? d << BigInt(k) : d;
+  if (Math.abs(k) > 900) throw new Limit('That result is too large or too small for this page.');
+  let q = a / b; if (a % b) q |= 1n;
+  return (neg ? -1 : 1) * Number(q) * 2 ** k;
+}
+function exact(x) { let d = 1n; while (!Number.isInteger(x)) { x *= 2; d *= 2n; } return [BigInt(x), d]; }
+function floorDiv(a, b) { const q = a / b; return a % b && (a < 0n) !== (b < 0n) ? q - 1n : q; }
+function ok(v) { // keep results small enough to read; Python itself has no limit for int
+  if (isInt(v) && abs(v) >= 10n ** 40n) throw new Limit('That whole number has more than 40 digits. Python can handle it, but this page cannot show it. Use smaller numbers.');
+  if (isFloat(v) && !Number.isFinite(v)) throw new Limit('That number is too large for this page. Use smaller numbers.');
+  return v;
+}
+function power(a, b) {
+  if (isFloat(b) && b === 0.5 && a >= 0) return Math.sqrt(Number(a));
+  if (!isInt(b) && !Number.isInteger(b)) throw new Limit('This page works out powers with a whole number, or 0.5, on the right of **.');
+  const asInt = isInt(a) && isInt(b) && b >= 0n, e = BigInt(b), zero = isInt(a) ? a === 0n : a === 0;
+  if (zero && e < 0n) throw new PyErr('ZeroDivisionError', '0.0 cannot be raised to a negative power');
+  if (zero && !asInt) return e === 0n ? 1 : e % 2n ? Number(a) : 0;
+  const [n, d] = isInt(a) ? [a, 1n] : exact(a), m = abs(e);
+  if (m * BigInt(Math.max(bits(n), bits(d))) > 20000n) { if (bits(n) === 1 && d === 1n) { const r = n === 0n ? 0n : n ** (m % 2n || 2n); return asInt ? r : Number(r); } throw new Limit('That power is too large for this page. Use smaller numbers.'); }
+  return asInt ? n ** m : e < 0n ? ratio(d ** m, n ** m) : ratio(n ** m, d ** m);
+}
+function less(op, a, b) {
+  if (isStr(a)) { const x = [...a], y = [...b]; let i = 0; while (i < x.length && i < y.length && x[i] === y[i]) i++;
+    const p = i < x.length ? x[i].codePointAt(0) : -1, q = i < y.length ? y[i].codePointAt(0) : -1; return less(op, BigInt(p), BigInt(q)); }
+  return op === '<' ? a < b : op === '>' ? a > b : op === '<=' ? a <= b : a >= b;
+}
+const unbool = v => typeof v === 'boolean' ? (v ? 1n : 0n) : v;
+function equal(a, b) {
+  if (isNum(a) && isNum(b)) return unbool(a) == unbool(b);   // == compares 2 and 2.0 by value, exactly
+  if (typeName(a) !== typeName(b)) return false;
+  if (a === null || isStr(a)) return a === b;
+  if (a.k === 'set') return a.v.length === b.v.length && a.v.every(x => contains(x, b));
+  if (a.e) return a.e.length === b.e.length && a.e.every(([x, y]) => b.e.some(([p, q]) => equal(x, p) && equal(y, q)));
+  if (a.v && b.v) return a.v.length === b.v.length && a.v.every((x, i) => equal(x, b.v[i]));
+  return a === b;
+}
+function contains(x, box) {
+  if (isStr(box)) { if (!isStr(x)) throw new PyErr('TypeError', `'in <string>' requires string as left operand, not ${typeName(x)}`); return box.includes(x); }
+  if (box?.e) return box.e.some(([y]) => equal(x, y));
+  if (box && box.v) return box.v.some(y => equal(x, y));
+  throw new PyErr('TypeError', `argument of type '${typeName(box)}' is not iterable`);
+}
+function compare(op, a, b) {
+  if (op === '==') return equal(a, b);
+  if (op === '!=') return !equal(a, b);
+  if (op === 'is' || op === 'is not') { if (a !== null && b !== null && typeof a !== 'boolean' && typeof b !== 'boolean' && typeof a !== 'object') throw new Limit('This page supports is only with None, True and False.'); return (a === b) === (op === 'is'); }
+  if (op === 'in') return contains(a, b);
+  if (op === 'not in') return !contains(a, b);
+  if (isNum(a) && isNum(b)) return less(op, unbool(a), unbool(b));
+  if (isStr(a) && isStr(b)) return less(op, a, b);
+  if (typeName(a) === typeName(b) && (a?.k === 'list' || a?.k === 'tuple')) throw new Limit('This page does not compare whole lists or tuples with < or >.');
+  throw new PyErr('TypeError', `'${op}' not supported between instances of '${typeName(a)}' and '${typeName(b)}'`);
+}
+function binary(op, x, y, shown = op) {
+  const bad = () => new PyErr('TypeError', `unsupported operand type(s) for ${shown === '**' ? '** or pow()' : shown}: '${typeName(x)}' and '${typeName(y)}'`);
+  if (!isNum(x) || !isNum(y)) {
+    const seq = v => isStr(v) || v?.k === 'list' || v?.k === 'tuple', whole = v => isInt(v) || typeof v === 'boolean';
+    if (op === '%' && isStr(x)) throw new Limit('This page does not support % with text.');
+    if (op === '+' && seq(x)) {
+      if (typeName(x) !== typeName(y)) throw new PyErr('TypeError', `can only concatenate ${typeName(x)} (not "${typeName(y)}") to ${typeName(x)}`);
+      return isStr(x) ? x + y : { k: x.k, v: [...x.v, ...y.v] };
+    }
+    if (op === '*' && (seq(x) || seq(y))) {
+      const [s, n] = seq(x) ? [x, y] : [y, x];
+      if (!whole(n)) throw new PyErr('TypeError', `can't multiply sequence by non-int of type '${typeName(n)}'`);
+      const t = Number(unbool(n)) < 0 ? 0 : Number(unbool(n));
+      if (t * (isStr(s) ? s.length : s.v.length) > 500) throw new Limit('That text is too long for this page.');
+      return isStr(s) ? s.repeat(t) : { k: s.k, v: Array(t).fill(s.v).flat() };
+    }
+    throw bad();
+  }
+  const a = unbool(x), b = unbool(y), ints = isInt(a) && isInt(b);
+  if ('&|^<<>>'.includes(op)) {
+    if (!ints) throw bad();
+    if (op === '<<' || op === '>>') {
+      if (b < 0n) throw new PyErr('ValueError', 'negative shift count');
+      if (b > 200n) throw new Limit('Please shift by 200 places or fewer.');
+      return ok(op === '<<' ? a << b : a >> b);
+    }
+    const r = op === '&' ? a & b : op === '|' ? a | b : a ^ b;
+    return typeof x === 'boolean' && typeof y === 'boolean' ? r === 1n : r;
+  }
+  if (op === '**') return ok(power(a, b));
+  if ('/%'.includes(op[0]) && b == 0) {
+    throw new PyErr('ZeroDivisionError', op === '/' ? (ints ? 'division by zero' : 'float division by zero')
+      : op === '//' ? (ints ? 'integer division or modulo by zero' : 'float floor division by zero') : (ints ? 'integer modulo by zero' : 'float modulo'));
+  }
+  if (ints) return ok(op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : op === '/' ? ratio(a, b)
+    : op === '//' ? floorDiv(a, b) : a - floorDiv(a, b) * b);
+  const p = Number(a), q = Number(b);
+  if (op === '+') return ok(p + q); if (op === '-') return ok(p - q); if (op === '*') return ok(p * q); if (op === '/') return ok(p / q);
+  let m = p % q, d = (p - m) / q;                       // the same steps as Python's float floor division
+  if (m) { if ((q < 0) !== (m < 0)) { m += q; d -= 1; } } else m = q < 0 ? -0 : 0;
+  if (op === '%') return m;
+  if (!d) return p / q < 0 || Object.is(p / q, -0) ? -0 : 0;
+  const f = Math.floor(d); return ok(d - f > 0.5 ? f + 1 : f);
+}
+function unary(op, x) {
+  if (op === 'not') return !truth(x);
+  const v = unbool(x);
+  if (!isNum(x) || (op === '~' && !isInt(v))) throw new PyErr('TypeError', `bad operand type for unary ${op}: '${typeName(x)}'`);
+  return op === '-' ? -v : op === '~' ? ~v : v;
+}
+// round(x, n): to the nearest; an exact tie goes to the even digit, as in Python
+function pyRound(x, n) {
+  if (!isNum(x)) throw new PyErr('TypeError', `type ${typeName(x)} doesn't define __round__ method`);
+  x = unbool(x); const [p, q] = isInt(x) ? [x, 1n] : exact(x), k = n === undefined ? 0n : n;
+  if (k < 0n || k > 15n) throw new Limit('This page rounds to 0 to 15 decimal places.');
+  if (isInt(x)) return x;
+  const t = p * 10n ** k; let r = floorDiv(t, q); const twice = 2n * (t - r * q);
+  if (twice > q || (twice === q && r % 2n)) r += 1n;
+  return n === undefined ? r : r === 0n ? (x < 0 || Object.is(x, -0) ? -0 : 0) : ratio(r, 10n ** k);
+}
+// ---- format specifications: [fill][align][width][,][.precision][type] ----
+// x with p decimal places, worked out with whole numbers: to the nearest, exact ties to the even digit
+function fixed(x, p) {
+  const neg = x < 0 || Object.is(x, -0), [n, d] = exact(Math.abs(x)), t = n * 10n ** BigInt(p);
+  let r = t / d; const twice = 2n * (t % d); if (twice > d || (twice === d && r % 2n)) r += 1n;
+  const s = String(r).padStart(p + 1, '0');
+  return (neg ? '-' : '') + (p ? s.slice(0, -p) + '.' + s.slice(-p) : s);
+}
+function general(x, p) { // .p with no type letter: p significant digits, e-style when the number is large or tiny
+  p = p || 1; const neg = x < 0 || Object.is(x, -0); if (x === 0) return (neg ? '-' : '') + (p > 1 ? '0.0' : '0e+00');
+  const [n, d] = exact(Math.abs(x)); let e = Math.floor(Math.log10(Math.abs(x))), r;
+  const at = k => { const s = p - 1 - k, a = s >= 0 ? n * 10n ** BigInt(s) : n, b = s >= 0 ? d : d * 10n ** BigInt(-s); let q = a / b; const w = 2n * (a % b); if (w > b || (w === b && q % 2n)) q += 1n; return q; };
+  while ((r = at(e)) < 10n ** BigInt(p - 1)) e--; while (r >= 10n ** BigInt(p)) r = at(++e);
+  const g = String(r).replace(/0+$/, '');
+  const s = e < -4 || e + 1 > p - 1 ? g[0] + (g.length > 1 ? '.' + g.slice(1) : '') + 'e' + (e < 0 ? '-' : '+') + String(Math.abs(e)).padStart(2, '0')
+    : e < 0 ? '0.' + '0'.repeat(-e - 1) + g : g.length <= e + 1 ? g.padEnd(e + 1, '0') + '.0' : g.slice(0, e + 1) + '.' + g.slice(e + 1);
+  return (neg ? '-' : '') + s;
+}
+const ALIGN = { '<': 'left', '>': 'right', '^': 'centre' };
+function readSpec(spec) {
+  const cs = [...spec]; let i = 0; const o = { fill: '', align: '', zero: false, width: '', comma: false, prec: '', type: '' };
+  if (cs.length > 1 && ALIGN[cs[1]]) { o.fill = cs[0]; o.align = cs[1]; i = 2; } else if (ALIGN[cs[0]]) { o.align = cs[0]; i = 1; }
+  if (cs[i] === '=' || cs[i + 1] === '=') throw new Limit('This page does not support the align sign =. The notes use <, > and ^.');
+  if ('+- zZ#'.includes(cs[i] ?? '?') && cs[i] !== undefined) throw new Limit(`This page does not support ${cs[i] === ' ' ? 'a space' : cs[i]} at this place. Use [fill][align][width][,][.precision][type].`);
+  if (cs[i] === '0') { o.zero = true; i++; }
+  while (/^\d$/.test(cs[i] ?? '')) o.width += cs[i++];
+  if (cs[i] === '_') throw new Limit('This page does not support _ as a separator. Use a comma.');
+  if (cs[i] === ',') { o.comma = true; i++; }
+  if (cs[i] === '.') { i++; while (/^\d$/.test(cs[i] ?? '')) o.prec += cs[i++]; if (!o.prec) throw new PyErr('ValueError', 'Format specifier missing precision'); }
+  const rest = cs.slice(i).join('');
+  if ([...rest].length > 1) return { ...o, rest };
+  o.type = rest;
+  if (+o.width > 200 || +o.prec > 60) throw new Limit('This page allows a width up to 200 and a precision up to 60.');
+  return o;
+}
+// returns the result and what each stage made of the value
+function formatParts(v, spec) {
+  const o = readSpec(spec), tn = typeName(v);
+  if (o.rest !== undefined) throw new PyErr('ValueError', `Invalid format specifier '${spec}' for object of type '${tn}'`);
+  if (typeof v === 'boolean' && spec) v = isStr(v) ? v : unbool(v);
+  const bad = () => new PyErr('ValueError', `Unknown format code '${o.type}' for object of type '${tn}'`);
+  let t = o.type, body, sign = '', kind;
+  if (isStr(v)) {
+    if (o.comma && !'deEfFgG%'.includes(t || 's')) throw new PyErr('ValueError', `Cannot specify ',' with '${t || 's'}'.`);
+    if (t && t !== 's') throw bad();
+    body = o.prec ? [...v].slice(0, +o.prec).join('') : v; kind = 'text';
+  } else if (isNum(v)) {
+    if (t && 'bcoxXeEgGn'.includes(t) && !(isFloat(v) && 'bcoxX'.includes(t))) throw new Limit(`Python has the type ${t}, but this page supports only d, f, % and s.`);
+    if (t === 'F') t = 'f';
+    if (t && !(isFloat(v) ? 'f%' : 'df%').includes(t)) throw o.comma && !'df%'.includes(t) ? new PyErr('ValueError', `Cannot specify ',' with '${t}'.`) : bad();
+    if (isInt(v) && (!t || t === 'd')) { if (o.prec) throw new PyErr('ValueError', 'Precision not allowed in integer format specifier'); body = String(v); kind = 'int'; }
+    else {
+      let x = Number(v); if (t === '%') x *= 100; if (!Number.isFinite(x)) throw new Limit('That number is too large for this page.');
+      kind = t || 'float'; body = t ? fixed(x, o.prec ? +o.prec : 6) + (t === '%' ? '%' : '') : o.prec ? general(x, +o.prec) : floatRepr(x);
+    }
+    if (body[0] === '-') { sign = '-'; body = body.slice(1); }
+  } else { if (spec) throw new PyErr('TypeError', `unsupported format string passed to ${tn}.__format__`); body = str(v); kind = 'text'; }
+  const plain = sign + body, W = +o.width || 0, num = kind !== 'text';
+  const align = o.align || (num ? '>' : '<'), fill = o.fill || (o.zero ? '0' : ' '), inside = num && o.zero && !o.align; // 0 before the width: zeros go between sign and digits
+  const m = /^(\d+)(.*)$/s.exec(body), group = s => s.replace(/\B(?=(\d{3})+$)/g, ',');
+  let grouped = plain;
+  if (num && o.comma) {
+    grouped = sign + group(m[1]) + m[2];
+    if (inside) { let d = m[1]; while ((sign + group(d) + m[2]).length < W) d = '0' + d; body = group(d) + m[2]; } else body = group(m[1]) + m[2];
+  }
+  let out = sign + body; const len = [...out].length, pad = Math.max(0, W - len);
+  const left = align === '<' ? 0 : align === '>' ? pad : pad >> 1;
+  if (inside) out = sign + fill.repeat(pad) + body; else out = fill.repeat(left) + out + fill.repeat(pad - left);
+  return { o: { ...o, type: t }, kind, plain, grouped, out, W, align, fill, left: inside ? 0 : left, right: inside ? 0 : pad - left, pad, inside, num };
+}
+const pyFormat = (v, spec) => formatParts(v, spec).out;
+const code = s => `<code>${esc(s)}</code>`, vis = s => esc(s).replace(/ /g, '␣');
+const EX = [['amount:*>12,.2f (Figure 1.5)', '3520', '*>12,.2f'], ['text with a width', '"momo"', '10'], ['number with a width', '180', '10'], ['text to the right', '"momo"', '>10'], ['text in the centre', '"momo"', '^10'], ['centre with stars', '"momo"', '*^10'],
+  ['text longer than the width', '"Kathmandu"', '5'], ['d', '42', 'd'], ['05d', '42', '05d'], ['.2f', '3.14159', '.2f'], ['comma', '1234567', ','], [',.2f', '1234567.891', ',.2f'], ['.1%', '0.4567', '.1%'], ['>10.2f', '541.5', '>10.2f'], ['rounding 2.675', '2.675', '.2f']];
+
+function readValue(t) {
+  const s = t.trim().replace(/−/g, '-'), q = /^(["'])(.*)\1$/s.exec(s);
+  if (q && !q[2].includes(q[1]) && !q[2].includes('\\')) return q[2];
+  if (/^-?(0|[1-9]\d*)$/.test(s)) return BigInt(s);
+  if (/^-?(\d+\.\d*|\.\d+)$/.test(s)) return Number(s);
+  throw new Limit(!s ? 'Type a value first.' : /^["']/.test(s) ? 'Text needs the same quote at both ends, and no other quote or backslash inside.' : /^-?0\d/.test(s) ? 'Python does not allow a whole number to start with 0.' : /^-?[\d,]+(\.\d+)?$/.test(s) ? 'Write the number without commas. The comma belongs in the specification.' : /^-?\d/.test(s) ? 'That is not a number this page can read. Use 3520 or 3.14.' : `Put text in quotes: "${s}".`);
+}
+function setParts(o) { // show the text box's parts in the small boxes
+  $('pFill').value = o.fill; $('pAlign').value = o.align; $('pWidth').value = (o.zero ? '0' : '') + o.width; $('pComma').value = o.comma ? ',' : ''; $('pPrec').value = o.prec; $('pType').value = 'df%s'.includes(o.type) ? o.type : '';
+}
+function begin(fromParts) {
+  if (fromParts) $('spec').value = $('pFill').value + $('pAlign').value + $('pWidth').value.trim() + $('pComma').value + ($('pPrec').value.trim() ? '.' + $('pPrec').value.trim() : '') + $('pType').value;
+  $('err').textContent = ''; const spec = $('spec').value;
+  try {
+    if (/[{}"\\]/.test(spec)) throw new Limit('Type only the part after the colon, without { } or quotes.');
+    if (fromParts && $('pFill').value && !$('pAlign').value) throw new Limit('A fill character works only with an align sign after it. Choose <, > or ^ too.');
+    const v = readValue($('val').value); let r;
+    try { r = formatParts(v, spec); } catch (e) { if (!(e instanceof PyErr)) throw e; const l = line1(e); $('err').textContent = `Python gives ${l}`; fail(v, spec, l); return false; }
+    if (!fromParts) setParts(r.o); load(build(v, spec, r)); return true;
+  } catch (e) { if (!(e instanceof Limit)) throw e; $('err').textContent = e.message; return false; }
+}
+const line1 = e => `${e.type}: ${e.message}`;
+function fail(v, spec, l) {
+  const bad = /Precision not allowed/.test(l) ? 'A whole number has no decimal places. Use type <code>f</code>, as in <code>.2f</code>.' : /Unknown format code '[a-z%]'/i.test(l) ? (isStr(v) ? 'The types <code>d</code>, <code>f</code> and <code>%</code> are for numbers, and this value is text.' : isFloat(v) && /d$/.test(spec) ? '<code>d</code> is for whole numbers. Use <code>.0f</code> to show a decimal number without decimals.' : 'This letter does not fit this value.')
+    : /Cannot specify/.test(l) ? 'Commas are for numbers, and this value is text.' : 'The parts must come in the order fill, align, width, comma, precision, type.';
+  load([{ msg: `<b>${esc(l)}</b>. ${bad}`, kind: 'bad', spec, v, text: '', left: 0, right: 0, err: l }]);
+}
+function build(v, spec, r) {
+  const { o } = r, out = [], push = (msg, x) => out.push({ spec, v, r, msg, left: 0, right: 0, ...x }), t = r.kind, raw = str(v), s = isStr(v);
+  push(`The value is ${code(repr(v))}. Predict the final text, then press Step.`, { text: raw });
+  // 1. precision and type
+  const p = o.prec || '6';
+  if (o.type || o.prec) push(s ? (o.prec ? `For text, precision <b>.${esc(o.prec)}</b> keeps at most ${+o.prec} character${+o.prec === 1 ? '' : 's'}: ${code(repr(r.plain))}.` : `Type <b>s</b> means text. Nothing changes.`)
+    : o.type === 'd' ? 'Type <b>d</b> shows a whole number.'
+    : o.type === 'f' ? `Type <b>f</b> with ${o.prec ? `precision <b>.${esc(o.prec)}</b>` : 'no precision (6 is used)'}: ${+p ? `exactly ${+p} digit${+p === 1 ? '' : 's'} after the point` : 'no digits after the point'}, rounded: ${code(r.plain)}.`
+    : o.type === '%' ? `Type <b>%</b>: multiply by 100, round to ${+p} decimal place${+p === 1 ? '' : 's'}${o.prec ? '' : ' (6 is used when there is no precision)'} and add a % sign: ${code(r.plain)}.`
+    : `A precision with no type letter counts <b>all</b> the important digits, not only those after the point: ${code(r.plain)}. Add <b>f</b> to count decimal places.`, { text: r.plain, on: ['prec', 'type'] });
+  // 2. comma
+  if (o.comma) push(r.grouped === r.plain ? 'Comma: there are fewer than 4 digits before the point, so no comma is needed.' : `Comma: group the digits before the point in threes: ${code(r.grouped)}.`, { text: r.grouped, on: ['comma'] });
+  // 3. width, 4. alignment and fill
+  const len = [...r.grouped].length, free = r.W - len, f = r.fill === ' ' ? 'spaces' : code(r.fill) + ' characters';
+  if (r.W) push(free > 0 ? `Width: the text has ${len} character${len === 1 ? '' : 's'}, and at least <b>${r.W}</b> are wanted. So <b>${free}</b> place${free === 1 ? ' is' : 's are'} free.`
+    : `Width: the text has ${len} characters. Width ${r.W} is only a <b>minimum</b>, so nothing is added and nothing is cut.`, { text: r.grouped, on: ['width'] });
+  if (free > 0) {
+    if (r.inside) push(`The <b>0</b> before the width fills the free places with zeros in front of the digits${r.grouped[0] === '-' ? ', after the minus sign' : ''}${o.comma ? '; the zeros get commas too' : ''}.`, { text: r.out, pads: [r.grouped[0] === '-' ? 1 : 0, [...r.out].length - len], on: ['width'] });
+    else push(`Align: ${o.align ? `${code(o.align)} puts the value ${r.align === '^' ? 'in the centre' : 'on the ' + ALIGN[r.align]}` : `no sign is given, and ${s ? 'text goes left' : 'numbers go right'}`}. Fill the ${free} free place${free === 1 ? '' : 's'} with ${f}${r.align === '^' && free % 2 ? '; the odd one goes on the right' : ''}.`, { text: r.out, left: r.left, right: r.right, on: ['fill', 'align'] });
+  }
+  push(`The result is <b>${code(repr(r.out))}</b>, ${[...r.out].length} characters long.`, { text: r.out, left: r.left, right: r.right, pads: r.inside && free > 0 ? [r.grouped[0] === '-' ? 1 : 0, [...r.out].length - len] : null, kind: 'ok', end: true });
+  return out;
+}
+function draw(f) {
+  const on = f.on || [], o = f.r?.o, name = isStr(f.v) ? 'item' : 'amount', lit = f.spec ? ':' + f.spec : '';
+  $('fs').innerHTML = `f"[{${name}<b>${esc(lit)}</b>}]"`;
+  const s = isStr(f.v), P = [['fill', o?.fill, 'a space'], ['align', o?.align, s ? 'left for text' : 'right for numbers'], ['width', o && (o.zero ? '0' : '') + o.width, 'as long as needed'], ['comma', o?.comma ? ',' : '', 'no commas'], ['prec', o?.prec && '.' + o.prec, o?.type === 'f' || o?.type === '%' ? '6 places' : 'all digits'], ['type', o?.type, s ? 'text' : 'as it is']];
+  $('parts').innerHTML = o ? P.map(([k, v, d]) => `<div class="part${v ? ' set' : ''}${on.includes(k) ? ' now' : ''}"><i>${k === 'prec' ? '.precision' : k}</i><b>${v ? vis(v) : '–'}</b><small>${v ? (k === 'align' ? ALIGN[v] : k === 'width' && o.zero ? 'with zeros' : '') || '&nbsp;' : 'not given: ' + (k === 'prec' && s ? 'all of it' : d)}</small></div>`).join('') : '';
+  const cs = [...f.text], n = cs.length, pad = i => i < f.left || i >= n - f.right || (f.pads && i >= f.pads[0] && i < f.pads[0] + f.pads[1]);
+  $('cells').innerHTML = cs.map((c, i) => `<span${pad(i) ? ' class="pad"' : ''}>${c === ' ' ? '␣' : esc(c)}<u>${i + 1}</u></span>`).join('') || '<em class="none">no characters</em>';
+  $('py').textContent = `>>> ${name} = ${repr(f.v)}\n>>> f"[{${name}${lit}}]"\n${f.end ? repr('[' + f.text + ']') : f.err ? 'Traceback (most recent call last):\n  ...\n' + f.err : '?'}`;
+  $('note').innerHTML = f.r?.W || /[ ]/.test(f.text) ? '␣ stands for a space. Boxes with a broken border are added by the width.' : '';
+}
+function reset() { const x = EX[$('ex').selectedIndex]; $('val').value = x[1]; $('spec').value = x[2]; begin(); }
+$('ex').innerHTML = EX.map(x => `<option>${esc(x[0])}</option>`).join(''); $('ex').onchange = reset;
+$('val').oninput = $('spec').oninput = () => begin();
+for (const id of ['pFill', 'pAlign', 'pWidth', 'pComma', 'pPrec', 'pType']) $(id).oninput = () => begin(true);
+for (const id of ['val', 'spec']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && begin()) toStage(); });
+reset();
+
+window.selfTest = async () => {
+  const run = (v, s) => { $('val').value = v; $('spec').value = s; if (!begin()) return $('err').textContent; while (at < frames.length - 1) $('bStep').click(); return $('py').textContent.split('\n')[2].slice(2, -2); };
+  // [value, specification, result printed in the notes]
+  for (const [v, s, w] of [['3520', '*>12,.2f', '****3,520.00'], ['"momo"', '10', 'momo      '], ['180', '10', '       180'], ['"momo"', '>10', '      momo'], ['"momo"', '^10', '   momo   '], ['"momo"', '*^10', '***momo***'], ['"Kathmandu"', '5', 'Kathmandu'],
+    ['42', 'd', '42'], ['42', '05d', '00042'], ['3.14159', '.2f', '3.14'], ['1234567', ',', '1,234,567'], ['1234567.891', ',.2f', '1,234,567.89'], ['0.4567', '.1%', '45.7%'], ['541.5', '>10.2f', '    541.50'], ['3520', ',.2f', '3,520.00'], ['100000', ',', '100,000'],
+    ['2.678', '.2f', '2.68'], ['2.675', '.2f', '2.67'], ['"Veg momo"', '<18', 'Veg momo          '], ['457.6', '>10,.2f', '    457.60'], ['"Ram"', '>6', '   Ram'], ['7', '<3', '7  '],
+    // callout
+    ['1234567.891', '*>12,.2f', '1,234,567.89'], ['1234567.891', '*>15,.2f', '***1,234,567.89'],
+    // edges, results from Python
+    ['0.5', '.0f', '0'], ['-0.001', '.2f', '-0.00'], ['-42', '06d', '-00042'], ['1234', '010,', '00,001,234'], ['12.0', '.2', '1.2e+01'], ['""', '*^3', '***'], ['"momo"', '^7', ' momo  ']]) same(run(v, s), w, `${v}:${s}`);
+  same(run('3.5', 'd'), "Python gives ValueError: Unknown format code 'd' for object of type 'float'", 'd with a decimal number');
+  same(run('3520', '.2'), 'Python gives ValueError: Precision not allowed in integer format specifier', 'precision without f');
+  same(run('"momo"', '.2f'), "Python gives ValueError: Unknown format code 'f' for object of type 'str'", 'f with text');
+  same(run('5', '10>'), "Python gives ValueError: Unknown format code '>' for object of type 'int'", 'wrong order');
+  same(run('5', 'f.2'), "Python gives ValueError: Invalid format specifier 'f.2' for object of type 'int'", 'wrong order 2');
+  same(run('momo', '10'), 'Put text in quotes: "momo".', 'text without quotes'); same(/without commas/.test(run('3,520', '')), true, 'comma in the value'); same(run('', ''), 'Type a value first.', 'empty');
+  run('"<b>x"', '8'); same($('cells').querySelector('b'), null, 'markup stays text');
+  $('val').value = '3520'; $('pFill').value = '0'; $('pAlign').value = '>'; $('pWidth').value = '9'; $('pComma').value = ''; $('pPrec').value = '1'; $('pType').value = 'f'; begin(true); same($('spec').value, '0>9.1f', 'parts make the specification'); same(frames.at(-1).text, '0003520.0', 'and its result');
+  $('pAlign').value = ''; begin(true); same(/align sign/.test($('err').textContent), true, 'fill without align');
+  $('ex').selectedIndex = 0; reset();
+};
+}
+</script>
+</body>
+</html>

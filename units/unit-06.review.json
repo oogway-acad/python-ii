@@ -1,0 +1,61 @@
+{
+  "unit": 6,
+  "verdict": "PASS",
+  "score": 8.4,
+  "criteria": {
+    "accuracy": 8,
+    "coverage": 9,
+    "clarity": 8,
+    "active_learning": 9,
+    "examples_visuals": 9,
+    "exam_readiness": 8
+  },
+  "verify_script": "exit 0 on Python 3.12.3 (SQLite 3.45.1) and 3.14.6 (SQLite 3.53.1), each in default mode and with autocommit=False. It runs all 25 scripts shown with output and the >>> session, resetting canteen.db before each block that uses it; the MySQL listing is only compiled and its query run on SQLite. Independently: saved every script under its own name in one folder and ran them in reading order on both versions, with make_canteen.py where the notes ask for it: all outputs match (the SQLite version number differs on 3.14, as the notes say). Also tested skipping the reset, an empty name, rowcount after SELECT and a file called sqlite3.py. MySQL facts checked without a server, against the Connector/Python guide and source, the MySQL 8.4 manual and pypi.org: %s, 'with' closes without commit, commit needed, strict mode and Python 3.10-3.14 are right.",
+  "issues": [
+    {
+      "severity": "major",
+      "location": "6.2 'What changes in the code' (table, note 3 and keyidea); 6.3 paragraph on conn.execute()",
+      "problem": "The unit presents the MySQL changes as connect() arguments and %s ('then change the connect() arguments and write %s instead of ?'), but a student who applies that to this unit's own programs gets errors. (1) A Connector/Python connection has no execute() method (checked in Oracle's connection.py and abstracts.py), so every conn.execute(...) here (close_safely, forgot, with_conn, db_errors, add_item, most answers) fails. 6.3 calls it 'a short form' without saying it is special to sqlite3. (2) cursor.execute() returns None there, so 'cur.execute(sql).fetchall()' and 'for row in cur.execute(...)' also fail. (3) 'name TEXT NOT NULL UNIQUE' is refused by MySQL: an indexed TEXT column needs a prefix length (MySQL 8.4 manual, Column Indexes).",
+      "fix": "Add two rows to the 6.2 table: 'Running SQL | conn.execute() or cur.execute(); returns the cursor | only cur.execute(); then fetch on a separate line' and 'Short unique text | TEXT | VARCHAR(50)'. End the keyidea with 'and make the small changes in the table above'. In 6.3 add after 'returns the cursor': 'This short form belongs to sqlite3; with MySQL, always use a cursor.'"
+    },
+    {
+      "severity": "major",
+      "location": "6.4 constraints table and check question 2(a); Q14 answer (a) 'No constraints' and (b) fines_fixed.py",
+      "problem": "NOT NULL is never distinguished from an empty string. Check 2(a) even says 'an empty (`NULL`) name'. When a user presses Enter, input() (or a Unit 5 Entry) gives '', which NOT NULL accepts. Tested: fines_fixed.py with an empty name and fine 50 prints 'Saved' and stores (1, '', 50). Yet the Q14 answer lists 'accepts a fine without a name' as a fault, and the corrected program still has it.",
+      "fix": "After the constraints table add: 'NOT NULL stops None, but not the empty text \"\" that input() gives when the user presses Enter. To stop that too, write CHECK (name <> '').' Change check 2(a) to 'a missing (`NULL`) name'. In fines_fixed.py use 'name TEXT NOT NULL CHECK (name <> ''),' ; the three sample outputs do not change. Add an empty-name run to the verify script."
+    },
+    {
+      "severity": "major",
+      "location": "6.2 example 'The same query for MySQL' and check question 2",
+      "problem": "This is the first real SQL the students see, and they know none. The notes explain connect() and %s, but never say in words what 'SELECT name, price FROM items WHERE price < %s' asks for, nor what cursor, execute and fetchall do. These come in 6.3 and 6.5. The 'will make sense after topics 6.4 to 6.7' note covers only the table below. The example also says 'Everything after that is the same as in sqlite3', which they have not seen either.",
+      "fix": "Add before the listing: 'You will learn the SQL and the cursor in topics 6.3 and 6.5. For now, read the SQL line as: give me the name and price of every item that costs less than Rs 100.' Change note 3 to 'The cursor, execute() and fetchall() work as you will see for sqlite3 in topics 6.3 and 6.5.'"
+    },
+    {
+      "severity": "minor",
+      "location": "6.5 sentence 'Run make_canteen.py before each example that uses canteen.db'",
+      "problem": "The sentence carries the whole lab, but its scope is easy to miss: the >>> session, forgot.py (6.6), db_errors.py and add_item.py (6.7) give no reminder. Tested in one folder without the reset after change_items.py: the session shows 3 rows instead of 4, db_errors.py loses its first error line, and add_item.py adds Samosa. With the reset, every output matches.",
+      "fix": "Put the line '(Run make_canteen.py first.)' directly above the >>> session, db_errors.py and add_item.py, and say 'each example, session or exercise, also in topics 6.6 and 6.7' in the original sentence."
+    },
+    {
+      "severity": "minor",
+      "location": "6.5 make_canteen.py note 4; summary bullet on rowcount",
+      "problem": "'rowcount is the number of rows changed' invites students to use it to count SELECT results. After a SELECT it is -1 (tested; also in the sqlite3 documentation).",
+      "fix": "Add to note 4: 'After a SELECT it is -1, so count the rows with len(cur.fetchall()).'"
+    },
+    {
+      "severity": "minor",
+      "location": "6.2 misconception on sqlite3.py",
+      "problem": "The quoted message is the Python 3.12 wording. On 3.14 it is \"module 'sqlite3' has no attribute 'connect' (consider renaming ...)\". The verify script checks only the common part, so it does not show this.",
+      "fix": "Write 'you get an AttributeError that ends with: has no attribute 'connect' (the exact words depend on the version)'; or quote the common part only."
+    },
+    {
+      "severity": "minor",
+      "location": "6.3 Figure 6.3",
+      "problem": "The arrow 'conn.cursor()' goes from Program to Cursor, as if the cursor made itself. The text says the connection returns it, and the connection, the main term of the topic, is not in the diagram.",
+      "fix": "Rename participant D to 'Connection / database' and draw 'P->>D: conn.cursor()' followed by 'D-->>P: cursor'."
+    }
+  ],
+  "strengths": [
+    "Injection, rollback and 'with conn:' are each shown by a program whose output proves the point."
+  ]
+}

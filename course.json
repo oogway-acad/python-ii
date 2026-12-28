@@ -1,0 +1,511 @@
+{
+  "course": {
+    "title": "Python Programming II",
+    "code": "",
+    "slug": "Python-II",
+    "objectives": [
+      "Objectives of this course are to provide object oriented skills, skill of designing graphical user interfaces, and ability to write database applications in Python."
+    ]
+  },
+  "class": {
+    "id": "python-ii-year1-sem2",
+    "institution": "",
+    "programme": "Bachelor's (Computer)",
+    "year": "I",
+    "semester": "II",
+    "teacher": "",
+    "students": "Same cohort as BT101CO Python I, now in Year I Semester II: they have finished Python I (data types, I/O, operators, if/loops, functions incl. lambda/recursion, lists, tuples, sets, dictionaries, basic text files with seek). No OOP, GUI, databases or networking yet. English is a second language for most.",
+    "session_minutes": 60,
+    "exam_pattern": [
+      {
+        "type": "Short answer",
+        "marks": 2,
+        "words": 60
+      },
+      {
+        "type": "Medium answer",
+        "marks": 5,
+        "words": 250
+      },
+      {
+        "type": "Long answer",
+        "marks": 10,
+        "words": 500
+      }
+    ],
+    "notes": "Sequel to BT101CO (courses/python-I). 45 theory hours over 8 units plus lab exercises covering every chapter."
+  },
+  "options": {
+    "words_per_hour": 900,
+    "answer_key": "inline",
+    "teacher_guide": true,
+    "pdf": true,
+    "style_notes": [
+      "All code is Python 3 (current version); standard library only, except Unit 8 Django Overview (pip install django) and, if needed, Unit 6 may mention MySQL connectors but runs examples on the built-in sqlite3. Every code example shows its exact output, and outputs must come from actually running the code.",
+      "Students finished Python I (BT101CO): Unit 1 is a brisk review that adds what Python I did not cover (f-strings/format specs, string methods in depth); point back to Python I instead of re-teaching from zero. Define every new term before use; short plain sentences for second-language English readers.",
+      "Match the Python I tone and box layout: everyday Nepali contexts in examples (Rs, momo, college lab); ~165% of word budget is acceptable when the extra is code/output.",
+      "Model answers may use only facts taught in the unit body; every technical term (including in tables) is defined before use.",
+      "Syllabus wording to interpret: 'New Style Classes' is a Python 2 idea; explain briefly that in Python 3 every class is new-style (inherits object). Exceptions appear in both Unit 2 and Unit 3: Unit 2 covers exception classes as a class hierarchy (inheritance), Unit 3 covers try/except handling and raising your own. 'Functions & Modules' in Unit 2 overlaps Python I functions: go quickly over basics, focus on *args/**kwargs, scope (LEGB, global/nonlocal) and modules. Unit 4 'Functions' = default parameters, variable arguments and key-function sorts, kept short and linked back to Unit 2.",
+      "Tkinter: a real display works here (DISPLAY=:1, the teacher's own desktop). The verify script must run every GUI example with real widgets, but call root.withdraw() straight after Tk() (patch it in the harness, do not show it in the notes), replace mainloop() with update(), drive the widgets with insert()/invoke()/event_generate() and assert the resulting text/state. Stub messagebox. Never take screenshots of the desktop; show each window as an ASCII sketch. Network examples run on 127.0.0.1 with the server in a thread or subprocess, on a free port in verify. Thread examples must have deterministic output or be clearly labelled 'order may differ', and verify asserts only what is guaranteed. Django: installed in the course folder's .venv (.venv/bin/python, Django 6.1.4); verify runs the Django example with it in a temp folder.",
+      "Further reading: cite only the syllabus's reference books by title and edition, no chapter numbers, never invent chapter titles. Prefer Learning Python 5th ed. (Lutz), Python Crash Course 2nd ed. (Matthes), Automate the Boring Stuff 2nd ed. (Sweigart) for regex/files, Python Pocket Reference; plus docs.python.org.",
+      "Pilot Unit 1 approved as is (2026-12-15): match its tone, box layout, depth and length (at most ~160% of budget, extra only for code/output). Never name an example script after a standard-library module (email.py, trace.py, socket.py, threading.py, queue.py...)."
+    ]
+  },
+  "reference_books": [
+    {
+      "authors": "Eric Matthes",
+      "title": "Python Crash Course: A Hands-On, Project-Based Introduction to Programming",
+      "edition": "2nd Edition"
+    },
+    {
+      "authors": "Mark Lutz",
+      "title": "Learning Python",
+      "edition": "5th Edition"
+    },
+    {
+      "authors": "Al Sweigart",
+      "title": "Automate the Boring Stuff with Python: Practical Programming for Total Beginners",
+      "edition": "2nd Edition"
+    },
+    {
+      "authors": "Charles Severance",
+      "title": "Python for Everybody: Exploring Data in Python 3",
+      "edition": ""
+    },
+    {
+      "authors": "Jamie Chan",
+      "title": "Python: Learn Python in One Day and Learn It Well",
+      "edition": "2nd Edition"
+    },
+    {
+      "authors": "Wes McKinney",
+      "title": "Python for Data Analysis: Data Wrangling with Pandas, NumPy, and IPython",
+      "edition": ""
+    },
+    {
+      "authors": "",
+      "title": "Mastering Deep Learning Fundamentals with Python",
+      "edition": ""
+    },
+    {
+      "authors": "Mark Lutz",
+      "title": "Python Pocket Reference",
+      "edition": ""
+    },
+    {
+      "authors": "Adnan Aziz, Tsung-Hsien Lee, Amit Prakash",
+      "title": "Elements of Programming Interviews in Python: The Insiders' Guide",
+      "edition": ""
+    }
+  ],
+  "units": [
+    {
+      "id": 1,
+      "title": "Python Fundamentals Review",
+      "hours": 6,
+      "status": "passed",
+      "rounds": 0,
+      "review_score": 8.7,
+      "topics": [
+        {
+          "id": "1.1",
+          "title": "An Introduction to Python"
+        },
+        {
+          "id": "1.2",
+          "title": "Python Data Structures & Data Types"
+        },
+        {
+          "id": "1.3",
+          "title": "String Operations in Python"
+        },
+        {
+          "id": "1.4",
+          "title": "Simple Input & Output"
+        },
+        {
+          "id": "1.5",
+          "title": "Simple Output Formatting"
+        },
+        {
+          "id": "1.6",
+          "title": "Operators in Python"
+        },
+        {
+          "id": "1.7",
+          "title": "Python Program Flow"
+        },
+        {
+          "id": "1.8",
+          "title": "Indentation"
+        },
+        {
+          "id": "1.9",
+          "title": "The if statement and its related statements"
+        },
+        {
+          "id": "1.10",
+          "title": "The while loop"
+        },
+        {
+          "id": "1.11",
+          "title": "The for loop"
+        },
+        {
+          "id": "1.12",
+          "title": "The range statement"
+        },
+        {
+          "id": "1.13",
+          "title": "Break & Continue"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Classes, Iterators, Generators, Functions and Modules",
+      "hours": 9,
+      "status": "passed",
+      "rounds": 0,
+      "review_score": 8.4,
+      "topics": [
+        {
+          "id": "2.1",
+          "title": "Classes in Python"
+        },
+        {
+          "id": "2.2",
+          "title": "New Style Classes"
+        },
+        {
+          "id": "2.3",
+          "title": "Creating Classes"
+        },
+        {
+          "id": "2.4",
+          "title": "Instance Methods"
+        },
+        {
+          "id": "2.5",
+          "title": "Inheritance"
+        },
+        {
+          "id": "2.6",
+          "title": "Polymorphism"
+        },
+        {
+          "id": "2.7",
+          "title": "Exception Classes & Custom Exceptions"
+        },
+        {
+          "id": "2.8",
+          "title": "Iterators"
+        },
+        {
+          "id": "2.9",
+          "title": "Generators"
+        },
+        {
+          "id": "2.10",
+          "title": "Create your own functions"
+        },
+        {
+          "id": "2.11",
+          "title": "Function Parameters"
+        },
+        {
+          "id": "2.12",
+          "title": "Variable Arguments"
+        },
+        {
+          "id": "2.13",
+          "title": "Scope of a Function"
+        },
+        {
+          "id": "2.14",
+          "title": "Create a Module"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Exception Handling and File Handling",
+      "hours": 5,
+      "status": "passed",
+      "rounds": 0,
+      "review_score": 8.5,
+      "topics": [
+        {
+          "id": "3.1",
+          "title": "Errors"
+        },
+        {
+          "id": "3.2",
+          "title": "Exception handling with try"
+        },
+        {
+          "id": "3.3",
+          "title": "Handling Multiple Exceptions"
+        },
+        {
+          "id": "3.4",
+          "title": "Writing your own Exception"
+        },
+        {
+          "id": "3.5",
+          "title": "File handling Modes"
+        },
+        {
+          "id": "3.6",
+          "title": "Reading Files"
+        },
+        {
+          "id": "3.7",
+          "title": "Writing & Appending to Files"
+        },
+        {
+          "id": "3.8",
+          "title": "Handling File Exceptions"
+        },
+        {
+          "id": "3.9",
+          "title": "The with statement"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Data Structures, Functions and Collections",
+      "hours": 5,
+      "status": "passed",
+      "rounds": 0,
+      "review_score": 8.9,
+      "topics": [
+        {
+          "id": "4.1",
+          "title": "List Comprehensions"
+        },
+        {
+          "id": "4.2",
+          "title": "Nested List Comprehensions"
+        },
+        {
+          "id": "4.3",
+          "title": "Dictionary Comprehensions"
+        },
+        {
+          "id": "4.4",
+          "title": "Default Parameters"
+        },
+        {
+          "id": "4.5",
+          "title": "Variable Arguments"
+        },
+        {
+          "id": "4.6",
+          "title": "Specialized Sorts"
+        },
+        {
+          "id": "4.7",
+          "title": "namedtuple()"
+        },
+        {
+          "id": "4.8",
+          "title": "deque"
+        },
+        {
+          "id": "4.9",
+          "title": "ChainMap"
+        },
+        {
+          "id": "4.10",
+          "title": "Counter"
+        },
+        {
+          "id": "4.11",
+          "title": "OrderedDict"
+        },
+        {
+          "id": "4.12",
+          "title": "defaultdict"
+        },
+        {
+          "id": "4.13",
+          "title": "UserDict"
+        },
+        {
+          "id": "4.14",
+          "title": "UserList"
+        },
+        {
+          "id": "4.15",
+          "title": "UserString"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Writing GUIs in Python (Tkinter)",
+      "hours": 5,
+      "status": "passed",
+      "rounds": 0,
+      "review_score": 9.2,
+      "topics": [
+        {
+          "id": "5.1",
+          "title": "Introduction"
+        },
+        {
+          "id": "5.2",
+          "title": "Components and Events"
+        },
+        {
+          "id": "5.3",
+          "title": "An Example GUI"
+        },
+        {
+          "id": "5.4",
+          "title": "The root Component"
+        },
+        {
+          "id": "5.5",
+          "title": "Adding a Button"
+        },
+        {
+          "id": "5.6",
+          "title": "Entry Widgets"
+        },
+        {
+          "id": "5.7",
+          "title": "Text Widgets"
+        },
+        {
+          "id": "5.8",
+          "title": "Check buttons"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Python SQL Database Access",
+      "hours": 5,
+      "status": "passed",
+      "rounds": 0,
+      "review_score": 8.4,
+      "topics": [
+        {
+          "id": "6.1",
+          "title": "Introduction"
+        },
+        {
+          "id": "6.2",
+          "title": "Installation"
+        },
+        {
+          "id": "6.3",
+          "title": "DB Connection"
+        },
+        {
+          "id": "6.4",
+          "title": "Creating DB Table"
+        },
+        {
+          "id": "6.5",
+          "title": "INSERT, READ, UPDATE, DELETE operations"
+        },
+        {
+          "id": "6.6",
+          "title": "COMMIT & ROLLBACK operation"
+        },
+        {
+          "id": "6.7",
+          "title": "Handling Errors"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Network Programming",
+      "hours": 4,
+      "status": "passed",
+      "rounds": 1,
+      "review_score": 9.0,
+      "topics": [
+        {
+          "id": "7.1",
+          "title": "Introduction"
+        },
+        {
+          "id": "7.2",
+          "title": "A Daytime Server"
+        },
+        {
+          "id": "7.3",
+          "title": "Clients and Servers"
+        },
+        {
+          "id": "7.4",
+          "title": "The Client Program"
+        },
+        {
+          "id": "7.5",
+          "title": "The Server Program"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Regular Expressions, Threads and Django Overview",
+      "hours": 6,
+      "status": "passed",
+      "rounds": 0,
+      "review_score": 8.8,
+      "topics": [
+        {
+          "id": "8.1",
+          "title": "Split"
+        },
+        {
+          "id": "8.2",
+          "title": "Working with special characters, dates, emails"
+        },
+        {
+          "id": "8.3",
+          "title": "Quantifiers"
+        },
+        {
+          "id": "8.4",
+          "title": "Match and findall"
+        },
+        {
+          "id": "8.5",
+          "title": "Character sequences and substitute"
+        },
+        {
+          "id": "8.6",
+          "title": "Search method"
+        },
+        {
+          "id": "8.7",
+          "title": "Class and threads"
+        },
+        {
+          "id": "8.8",
+          "title": "Multi-threading"
+        },
+        {
+          "id": "8.9",
+          "title": "Synchronization"
+        },
+        {
+          "id": "8.10",
+          "title": "Thread life cycle"
+        },
+        {
+          "id": "8.11",
+          "title": "Django Overview"
+        }
+      ]
+    }
+  ]
+}

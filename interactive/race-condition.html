@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A race between two threads</title>
+<meta name="description" content="You are the operating system: choose which thread runs its next line. Lose a payment, then protect the balance with a lock, and find every result that the program can give.">
+<meta name="topic" content="8.9">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.stage h2:not(:first-child) { margin-top: 14px; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 130px; overflow-y: auto; } }
+.err, .msg, .hint { overflow-wrap: anywhere; }
+@media (min-width: 900px) { .below { grid-column: 2 / -1; } }
+@media (max-width: 899px) { .near { order: -1; } }
+code, .msg b { white-space: pre-wrap; }
+.who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.who button { min-height: 44px; } .who button.t1 { border-color: var(--accent); } .who button.t2 { border-color: var(--ok); }
+.lanes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .62fr) minmax(0, 1fr); gap: 8px; align-items: start; }
+.lane, .bal { border: 2px solid var(--line); border-radius: 10px; padding: 8px; min-width: 0; text-align: center; }
+.lane.t1 { border-color: var(--accent); } .lane.t2 { border-color: var(--ok); } .lane.wait { border-color: var(--bad); border-style: dashed; }
+.lane h3, .bal h3 { font-size: 14px; margin: 0 0 4px; }
+.lane p { margin: 0; font-size: 13px; } .lane b.v, .bal b { font: 600 18px ui-monospace, monospace; overflow-wrap: anywhere; }
+.bal b { font-size: 22px; }
+pre.two-marks div { display: flex; gap: 8px; padding-left: 4px; }
+pre.two-marks div > i { flex: none; width: 46px; font: 600 12px/20px system-ui, sans-serif; text-align: right; color: var(--muted); }
+pre.two-marks i em { font-style: normal; padding: 0 3px; border-radius: 4px; color: var(--on-accent); margin-left: 2px; } em.t1 { background: var(--accent); } em.t2 { background: var(--ok); }
+#tl td, #tl th { font-size: 13px; } #tl td:nth-child(2) { font: 600 14px ui-monospace, monospace; }
+#tl td, #tl th { width: 40%; overflow-wrap: anywhere; } #tl td:nth-child(2), #tl th:nth-child(2) { width: 20%; text-align: center; }
+.scroll { max-height: 260px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>A race between two threads</h1>
+  <p>The operating system decides which thread runs next. Here <b>you</b> decide.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>Program</h2>
+    <div class="field"><label for="prog">Version of <code>pay()</code></label><select id="prog"></select></div>
+    <div class="field"><label for="b0">Balance at the start (Rs)</label><input id="b0" type="text" inputmode="numeric" autocomplete="off"></div>
+    <div class="row"><div><label for="a1">Thread 1 pays</label><input id="a1" type="text" inputmode="numeric" autocomplete="off"></div>
+      <div><label for="a2">Thread 2 pays</label><input id="a2" type="text" inputmode="numeric" autocomplete="off"></div></div>
+    <button id="bStart" class="primary wide">Start</button>
+    <p class="err" id="err" role="alert"></p>
+    <hr>
+    <button id="bAll" class="wide">Show every possible result</button>
+    <p class="hint" id="all"></p>
+  </section>
+
+  <section class="panel stage" aria-label="Two threads and one balance">
+    <div class="stick"><div class="who"><button id="bT1" class="t1">Run thread 1: next line</button><button id="bT2" class="t2">Run thread 2: next line</button></div>
+    <div class="bar"><button id="bBack">Back</button><button id="bPlay">Take turns</button><button id="bReset">Reset</button><span class="count" id="count"></span></div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <div class="lanes"><div class="lane t1" id="l1"></div><div class="bal" id="bal"></div><div class="lane t2" id="l2"></div></div>
+  </section>
+  <section class="panel near" aria-label="Code"><h2>Code: T1 and T2 mark the next line of each thread</h2><pre id="pc" class="two-marks" tabindex="0"></pre></section>
+  <section class="panel" aria-label="History"><h2>What happened, in order</h2><div class="scroll" tabindex="0"><table id="tl"></table></div></section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−'), code = s => `<code>${esc(s)}</code>`;
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+// [line of code, what it does]; "free" is the end of the with block
+const READ = ['    old = balance', 'read'], SLEEP = ['    time.sleep(0.1)', 'sleep'], WRITE = ['    balance = old - amount', 'write'], LOCK = ['    with lock:', 'take'], FREE = ['    # the lock is free again', 'free'];
+const deep = l => ['    ' + l[0], l[1]];
+const PROGS = [
+  ['No lock (fund_race.py)', [READ, SLEEP, WRITE]],
+  ['with lock: around everything (fund_lock.py)', [LOCK, deep(READ), deep(SLEEP), deep(WRITE), FREE]],
+  ['Only the write is locked', [READ, SLEEP, LOCK, deep(WRITE), FREE]],
+  ['A new lock inside pay()', [['    lock = threading.Lock()', 'new'], LOCK, deep(READ), deep(SLEEP), deep(WRITE), FREE]],
+];
+let hist = [], timer = 0, ops = [], own = false, amt = [300, 300], start = 1000;
+const S = () => hist.at(-1), done = (s, t) => s.pc[t] >= ops.length, both = s => done(s, 0) && done(s, 1);
+// one line of one thread; every state is a new object, so Back is cheap
+function next(s, t) {
+  const op = ops[s.pc[t]]?.[1], o = 1 - t, n = { bal: s.bal, pc: [...s.pc], old: [...s.old], lock: [...s.lock], wait: [...s.wait], t, kind: '' }, T = `Thread ${t + 1}`, k = own ? t : 0;
+  if (!op) return null;
+  if (op === 'take' && s.lock[k] !== null) { n.wait[t] = true; n.msg = `${T} wants the lock, but thread ${o + 1} holds it. Thread ${t + 1} must <b>wait</b>. Only thread ${o + 1} can go on.`; n.kind = 'warn'; n.did = 'waits for the lock'; n.blocked = true; return n; }
+  n.pc[t]++; n.wait[t] = false; if (op === 'free') n.wait[o] = false; // the other thread waits until the lock is free
+  if (op === 'read') { n.old[t] = s.bal; n.did = `reads ${s.bal}`; n.msg = `${T} reads the balance: its own ${code('old')} is <b>${num(s.bal)}</b>.`; if (s.old[o] !== null && s.pc[o] > 0 && !s.wrote?.[o]) { n.kind = 'bad'; n.msg += ` Thread ${o + 1} has also read, but has not written yet. <b>One payment will be lost.</b>`; } }
+  if (op === 'sleep') { n.did = 'sleeps'; n.msg = `${T} sleeps. The other thread may run now.`; }
+  if (op === 'write') { n.bal = s.old[t] - amt[t]; n.did = `writes ${n.bal}`; const lost = s.bal !== s.old[t]; n.msg = `${T} writes ${num(s.old[t])} − ${amt[t]} = <b>${num(n.bal)}</b>.${lost ? ` But the balance was already ${num(s.bal)}. <b>The payment of thread ${o + 1} is lost.</b>` : ''}`; n.kind = lost ? 'bad' : 'ok'; }
+  if (op === 'take') { n.lock[k] = t; n.did = 'takes the lock'; n.msg = `The lock is free. ${T} takes it.${own ? ' But this is its <b>own</b> lock; the other thread has another one.' : ' The other thread cannot enter now.'}`; n.kind = 'ok'; }
+  if (op === 'free') { n.lock[k] = null; n.did = 'gives the lock back'; n.msg = `The block ends and ${T.toLowerCase()} gives the lock back.`; n.kind = 'ok'; }
+  if (op === 'new') { n.did = 'makes a new lock'; n.msg = `${T} makes a new lock of its own.`; n.kind = 'warn'; }
+  n.wrote = [...(s.wrote || [false, false])]; if (op === 'write') n.wrote[t] = true;
+  if (both(n)) { const right = start - amt[0] - amt[1]; n.msg += ` Both threads have finished. ${code('Balance: Rs ' + n.bal)} ${n.bal === right ? 'is correct.' : `is <b>wrong</b>: it should be Rs ${num(right)}.`}`; n.kind = n.bal === right ? 'ok' : 'bad'; }
+  return n;
+}
+function run(t) { if (done(S(), t)) return; const n = next(S(), t); if (n.blocked && S().blocked && S().t === t) return; n.wrote ||= S().wrote; hist.push(n); show(); }
+function results() { // every order of the two threads
+  const seen = new Set(), out = new Set(); (function go(s) { const k = JSON.stringify([s.bal, s.pc, s.old, s.lock]); if (seen.has(k)) return; seen.add(k); if (both(s)) { out.add(s.bal); return; } for (const t of [0, 1]) if (!done(s, t)) { const n = next(s, t); if (!n.blocked) go(n); } })(hist[0]);
+  return [...out].sort((a, b) => a - b);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Take turns'; }
+function play() { if (timer) return stop(); if (both(S())) hist = [hist[0]]; show(); $('bPlay').textContent = 'Pause';
+  timer = setInterval(turn, 1400); }
+function turn() { const s = S(), o = s.t === undefined ? 0 : 1 - s.t, t = done(s, o) || next(s, o).blocked && s.wait[o] ? 1 - o : o; run(t); if (both(S())) stop(); }
+function show() {
+  const s = S(), end = both(s);
+  $('msg').className = 'msg ' + (s.kind || ''); $('msg').innerHTML = s.msg; $('count').textContent = `line ${hist.length - 1}`;
+  $('bT1').setAttribute('aria-disabled', done(s, 0)); $('bT2').setAttribute('aria-disabled', done(s, 1)); $('bBack').setAttribute('aria-disabled', hist.length < 2);
+  for (const t of [0, 1]) { const el = $('l' + (t + 1)), has = s.lock[own ? t : 0] === t; el.className = `lane t${t + 1}${s.wait[t] ? ' wait' : ''}`;
+    el.innerHTML = `<h3>Thread ${t + 1}: pay(${amt[t]})</h3><p>its own <code>old</code></p><b class="v">${s.old[t] === null ? '–' : num(s.old[t])}</b><p>${s.wait[t] ? '<b>waiting for the lock</b>' : has ? '<b>holds the lock</b>' : done(s, t) ? 'finished' : s.pc[t] ? 'in progress' : 'not started'}</p>`; }
+  $('bal').innerHTML = `<h3>balance</h3><b>${num(s.bal)}</b><p class="hint">shared</p>`;
+  $('pc').innerHTML = '<code>' + [['def pay(amount):'], ['    global balance'], ...ops].map(([l], i) => `<div><i>${[0, 1].filter(t => s.pc[t] + 2 === i && !end).map(t => `<em class="t${t + 1}">T${t + 1}</em>`).join('')}</i><span>${esc(l)}</span></div>`).join('') + '</code>';
+  $('tl').innerHTML = '<tr><th scope="col">Thread 1</th><th scope="col">balance</th><th scope="col">Thread 2</th></tr>' + hist.map((h, i) => i ? `<tr><td>${h.t === 0 ? h.did : ''}</td><td>${num(h.bal)}</td><td>${h.t === 1 ? h.did : ''}</td></tr>` : `<tr><td></td><td>${num(h.bal)}</td><td></td></tr>`).join('');
+  $('tl').parentElement.scrollTop = 1e6;
+}
+function begin() {
+  stop(); $('err').textContent = ''; const v = {};
+  for (const [id, w] of [['b0', 'balance'], ['a1', 'payment of thread 1'], ['a2', 'payment of thread 2']]) { const t = $(id).value.trim(); if (!/^\d{1,7}$/.test(t) || id !== 'b0' && !+t) { $('err').textContent = `The ${w} must be a whole number from ${id === 'b0' ? 0 : 1} to 9999999.`; return false; } v[id] = +t; }
+  start = v.b0; amt = [v.a1, v.a2]; ops = PROGS[$('prog').selectedIndex][1]; own = ops[0][1] === 'new'; $('all').textContent = '';
+  hist = [{ bal: start, pc: [0, 0], old: [null, null], lock: [null, null], wait: [false, false], msg: 'Both threads have started, and no line has run. Choose a thread. Try to lose a payment.' }]; show(); return true;
+}
+function reset() { $('prog').selectedIndex = 0; $('b0').value = 1000; $('a1').value = $('a2').value = 300; begin(); }
+$('prog').innerHTML = PROGS.map(p => `<option>${esc(p[0])}</option>`).join('');
+$('prog').onchange = begin; $('bStart').onclick = () => { if (begin() && innerWidth < 900) document.querySelector('.stage').scrollIntoView(); };
+$('bT1').onclick = () => { stop(); run(0); }; $('bT2').onclick = () => { stop(); run(1); }; $('bPlay').onclick = play; $('bReset').onclick = reset;
+$('bBack').onclick = () => { stop(); if (hist.length > 1) hist.pop(); show(); };
+$('bAll').onclick = () => { const r = results(), right = start - amt[0] - amt[1]; $('all').innerHTML = `Over all orders of the two threads the balance can be <b>${r.map(num).join(', ')}</b>. ${r.length === 1 && r[0] === right ? 'Always correct.' : `Only ${num(right)} is correct.`}`; };
+reset();
+
+window.selfTest = async () => {
+  const set = (p, b = 1000, x = 300, y = 300) => { $('prog').selectedIndex = p; $('b0').value = b; $('a1').value = x; $('a2').value = y; begin(); }, go = s => { for (const c of s) $('bT' + c).click(); return S().bal; }, all = () => { $('bAll').click(); return $('all').querySelector('b').textContent; };
+  set(0); same(go('121212'), 700, 'fund_race.py'); same([...$('tl').rows].slice(2).map(r => [...r.cells].map(c => c.textContent).join('/')).filter(x => !/sleeps/.test(x)).join(' '), 'reads 1000/1000/ /1000/reads 1000 writes 700/700/ /700/writes 700', 'Figure 8.8');
+  set(0); same(go('111222'), 400, 'one after the other is correct'); same(all(), '400, 700', 'results without a lock');
+  set(1); go('12'); same(S().wait[1], true, 'thread 2 waits'); go('2222'); same(hist.length, 3, 'waiting again adds nothing'); go('1'); same(/waiting for the lock/.test($('l2').textContent), true, 'it waits until the lock is free'); same(go('111' + '22222'), 400, 'fund_lock.py'); same(all(), '400', 'a lock gives one result');
+  set(2); same(all(), '400, 700', 'only the write locked'); same(go('1122' + '111' + '222'), 700, 'callout: only the write is locked'); set(3); same(all(), '400, 700', 'a lock for each thread');
+  set(0, 1000, 300, 200); same(all(), '500, 700, 800', 'different payments');
+  set(0); for (let i = 0; i < 9; i++) turn(); same(S().bal, 700, 'taking turns'); set(1); for (let i = 0; i < 20 && !both(S()); i++) turn(); same(S().bal, 400, 'taking turns with a lock');
+  set(0); go('12'); $('bBack').click(); same(hist.length, 2, 'back'); go('111111'); same(S().pc[0], 3, 'a finished thread stops');
+  $('b0').value = 'x'; begin(); same(/whole number/.test($('err').textContent), true, 'bad number'); $('b0').value = 5; $('a1').value = 0; same(begin(), false, 'a payment of 0'); reset();
+};
+}
+</script>
+</body>
+</html>

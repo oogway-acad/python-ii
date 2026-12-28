@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A client and a server talk</title>
+<meta name="description" content="Follow the canteen price client and server byte by byte: connect, send a request, read a complete line, reply, close. Let the network deliver small pieces, or forget the newline.">
+<meta name="topic" content="7.5">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.stage h2:not(:first-child) { margin-top: 14px; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 130px; overflow-y: auto; } }
+.err, .msg, .hint { overflow-wrap: anywhere; }
+@media (min-width: 900px) { .below { grid-column: 2 / -1; } }
+@media (max-width: 899px) { .near { order: -1; } }
+code, .msg b { white-space: pre-wrap; }
+.sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.side { border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.side.run { border-color: var(--ok); } .side.wait { border-color: var(--warn); border-style: dashed; } .side.off { opacity: .6; border-style: dashed; }
+.side h3 { font-size: 14px; margin: 0; } .side p { margin: 2px 0 6px; font-size: 13px; }
+.side .data { font: 600 13px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; margin: 0; min-height: 40px; }
+.wire { border: 1.5px dashed var(--line); border-radius: 9px; padding: 6px 10px; margin-top: 8px; font-size: 13px; display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 42px; }
+.wire.on { border-color: var(--accent); background: var(--accent-soft); }
+.bytes { display: flex; flex-wrap: wrap; gap: 2px; } .bytes b { font: 600 13px/22px ui-monospace, monospace; border: 1px solid var(--accent); background: var(--panel); border-radius: 4px; padding: 0 4px; }
+.bytes b.nl { background: var(--warn-soft); border-color: var(--warn); }
+.two pre.out { min-height: 84px; }
+.chk { display: flex; gap: 8px; align-items: center; color: var(--ink); margin-bottom: 8px; } .chk input { width: 20px; height: 20px; flex: none; }
+.codes { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); } @media (min-width: 900px) { .codes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.codes h2 { text-transform: none; letter-spacing: 0; }
+.codes pre { font-size: 12.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>A client and a server talk</h1>
+  <p><code>price_client.py</code> and <code>price_server.py</code>, one step at a time. TCP carries bytes; the protocol says where a message ends.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>The client's user types</h2>
+    <div class="field"><label for="items">Items, one on each line</label><textarea id="items" rows="4" style="width:100%" spellcheck="false" autocapitalize="off"></textarea></div>
+    <div class="field"><label for="size">The network delivers at most … bytes for one <code>recv()</code></label><select id="size"><option value="1024">1024: whole message</option><option>8</option><option>5</option><option>4</option><option>2</option></select></div>
+    <label class="chk" for="nl"><input id="nl" type="checkbox"><span>The client sends <code>\n</code> after each item</span></label>
+    <label class="chk" for="up"><input id="up" type="checkbox"> The server is running</label>
+    <button id="bStart" class="primary wide">Start</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="hint">The menu: veg momo 150, chowmein 120, milk tea 35. <code>quit</code> is added at the end if you leave it out. Nepali text works too.</p>
+  </section>
+
+  <section class="panel stage" aria-label="The conversation">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <div class="sides"><div id="cli"></div><div id="srv"></div></div>
+    <div class="wire" id="w1"></div><div class="wire" id="w2"></div>
+    <div class="two" style="margin-top:12px"><div><h2>Terminal 2: client</h2><pre class="out" id="o2" tabindex="0"></pre></div><div><h2>Terminal 1: server</h2><pre class="out" id="o1" tabindex="0"></pre></div></div>
+  </section>
+  <section class="panel below" aria-label="Code"><div class="codes"><div><h2>price_client.py</h2><pre id="pc" tabindex="0"></pre></div><div><h2>price_server.py</h2><pre id="ps" tabindex="0"></pre></div><div><h2 id="rlh">read_line() in netline.py</h2><pre id="pr" tabindex="0"></pre></div></div></section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+const code = s => `<code>${esc(s)}</code>`;
+const MENU = { 'veg momo': 150, chowmein: 120, 'milk tea': 35 };
+const CLI = nl => ['s.connect((HOST, PORT))', 'print("Connected. Type an item, or quit.")', 'while True:', '    item = input("Item: ").strip()', '    if item == "quit":', '        break', nl ? '    s.sendall((item + "\\n").encode("utf-8"))' : '    s.sendall(item.encode("utf-8"))  # no \\n!', '    reply = read_line(s)', '    if reply == "":', '        print("The server closed ...")', '        break', '    print("Server:", reply.strip())', '# end of with: the socket closes'];
+const SRV = ['conn, address = server.accept()', '', 'def serve_client(conn):', '    count = 0', '    while True:', '        line = read_line(conn)', '        if line == "":', '            return count', '        reply = make_reply(line.strip().lower())', '        conn.sendall((reply + "\\n").encode("utf-8"))', '        count += 1'];
+const RL = ['def read_line(sock):', '    data = b""', '    while not data.endswith(b"\\n"):', '        part = sock.recv(1024)', '        if part == b"":', '            break', '        data += part', '    return data.decode("utf-8")'];
+const enc = s => [...new TextEncoder().encode(s)], dec = b => new TextDecoder().decode(new Uint8Array(b));
+const ch = b => b === 10 ? '\\n' : b === 92 ? '\\\\' : b === 13 ? '\\r' : b === 9 ? '\\t' : b < 32 || b > 126 ? '\\x' + b.toString(16).padStart(2, '0') : String.fromCharCode(b);
+const brepr = b => { const s = b.map(ch).join(''); return s.includes("'") && !s.includes('"') ? `b"${s}"` : `b'${s.replace(/'/g, "\\'")}'`; };
+const srepr = s => { const q = s.includes("'") && !s.includes('"') ? '"' : "'"; return q + [...s].map(c => c === '\n' ? '\\n' : c === '\\' ? '\\\\' : c === q ? '\\' + c : c).join('') + q; };
+function build(items, size, nl, up) {
+  const fs = [], s = { c: 'not started', v: 'not started', cs: 'off', vs: 'off', w1: [], w2: [], cd: null, vd: null, o1: '', o2: '', lc: null, ls: null, lr: null, who: '' };
+  const push = (msg, ch = {}, kind = '') => { Object.assign(s, { lr: null, who: '' }, ch); fs.push({ ...s, w1: [...s.w1], w2: [...s.w2], msg, kind, nl }); };
+  push('Two programs, two terminals. Predict what each one prints, then press Step.');
+  if (!up) { s.o2 = 'No server on port 8020 - start the server first.\n'; push(`No program is listening on port 8020, so ${code('connect()')} fails at once with ConnectionRefusedError. It does not wait for a server.`, { c: 'ended', cs: 'off', lc: 0, v: 'not running' }, 'bad'); fs.at(-1).end = true; return fs; }
+  push(`The server starts first. It binds to port 8020, listens, and waits in ${code('accept()')}.`, { v: 'waits in accept()', vs: 'wait', ls: 0, o1: 'Price server ready on port 8020 - Ctrl+C stops it\n' });
+  push(`The client connects. ${code('accept()')} returns ${code('conn')}, a new socket for this client only.`, { c: 'connected', cs: 'run', v: 'serves this client', vs: 'run', lc: 0, ls: 0 }, 'ok');
+  push(`The client prints its first line. The server calls ${code('read_line(conn)')} and waits in ${code('recv()')}: no byte has arrived yet.`, { lc: 1, ls: 5, v: 'waits in recv()', vs: 'wait', vd: [], o2: s.o2 + 'Connected. Type an item, or quit.\n' });
+  const finish = () => { fs.at(-1).end = true; return fs.map(f => ({ ...f, msg: f.msg.replace(/^the (server|client)/, (_, x) => 'The ' + x) })); };
+  let count = 0;
+  // one side reads a line: pieces come out of the wire until a newline is there
+  const read = (w, d, st, lab, side, other) => {
+    let calls = 0; s[d] = [];
+    while (s[w].length) { const p = s[w].splice(0, size); calls++; s[d] = [...s[d], ...p]; const full = p.at(-1) === 10;
+      push(`${other}'s ${code('recv(1024)')} number ${calls} returns ${code(brepr(p))}${p.length < 3 ? '' : `, ${p.length} bytes`}. ${full ? `Now ${code('data')} ends with ${code('\\n')}: the message is complete.` : `${code('data')} does not end with ${code('\\n')} yet, so read again.`}`, { [st]: 'run', [lab]: 'reads the line', lr: 6, who: other }, full ? 'ok' : 'warn'); }
+    return calls;
+  };
+  for (const raw of items) {
+    const item = raw.trim(); s.o2 += `Item: ${raw}\n`; push(`The user types ${code(srepr(raw))}.`, { lc: 3, cs: 'run', c: 'has an item' });
+    if (item === 'quit') { push(`${code('quit')} ends the client's loop. The word itself is <b>not sent</b>.`, { lc: 5 });
+      push(`Leaving ${code('with')} closes the client's socket. The waiting ${code('recv()')} of the server returns ${code('b""')}: no more data will come.`, { lc: 12, c: 'ended', cs: 'off', vs: 'run', v: 'client has left', lr: 4, who: 'the server', cd: null }, 'warn');
+      push(`${code('read_line()')} returns an empty string, so ${code('serve_client()')} returns the number of requests: ${count}.`, { ls: 7, vd: null, o1: s.o1 + `Client served, requests: ${count}\n` }, 'ok');
+      push(`The server closes ${code('conn')} and waits in ${code('accept()')} for the next client. It does not stop.`, { ls: 0, v: 'waits in accept()', vs: 'wait' }, 'ok'); break; }
+    const req = enc(item + (nl ? '\n' : '')); s.w1.push(...req);
+    push(req.length ? `The client encodes the request and sends ${req.length} byte${req.length === 1 ? '' : 's'}: ${code(brepr(req))}. ${/[\u0900-\u097f]/.test(item) ? 'One Nepali character is 3 bytes.' : ''}` : 'The item is empty and there is no newline, so <b>nothing</b> is sent.', { lc: 6, c: 'waits in recv()', cs: 'wait', cd: [] });
+    s.lc = 7; read('w1', 'vd', 'vs', 'v', 'srv', 'the server');
+    if (!nl) { push(`No ${code('\\n')} came, so the server calls ${code('recv()')} again and waits for the rest of the line. The client waits for the reply. <b>Both wait for ever.</b> Nobody sees an error message.`, { v: 'waits in recv()', vs: 'wait', lr: 3, who: 'both sides' }, 'bad'); return finish(); }
+    const line = dec(s.vd), key = line.trim().toLowerCase(), hit = Object.hasOwn(MENU, key), reply = hit ? `Rs ${MENU[key]}` : 'Not on the menu';
+    push(`Now decode the complete line: ${code(srepr(line))}. ${code('strip().lower()')} gives ${code(srepr(key))}, and ${code('make_reply()')} gives ${code(srepr(reply))}.`, { ls: 8, vd: null, v: 'makes the reply' });
+    const rb = enc(reply + '\n'); s.w2.push(...rb); count++; push(`The server sends ${rb.length} bytes: ${code(brepr(rb))}. Then it goes back to ${code('read_line()')} and waits.`, { ls: 9, v: 'waits in recv()', vs: 'wait', vd: [] });
+    s.ls = 5; read('w2', 'cd', 'cs', 'c', 'cli', 'the client'); s.o2 += `Server: ${reply}\n`; push(`The client decodes the line and prints the reply.`, { lc: 11, cd: null, c: 'got the reply', cs: 'run' }, 'ok');
+  }
+  return finish();
+}
+function begin() {
+  $('err').textContent = ''; const items = $('items').value.replace(/(\n[^\S\n]*)+$/, '').split('\n').filter((l, i, a) => a.length > 1 || l.trim()), bad = m => { $('err').textContent = m; return false; };
+  if (items.length > 8) return bad('Use at most 8 items.'); if (items.some(x => [...x].length > 24)) return bad('Use at most 24 characters for an item.');
+  const q = items.findIndex(x => x.trim() === 'quit'); load(build(q < 0 ? [...items, 'quit'] : items.slice(0, q + 1), +$('size').value, $('nl').checked, $('up').checked)); return true;
+}
+function draw(f) {
+  const side = (t, st, txt, d) => `<h3>${t}</h3><p>${txt}</p><div class="data">${d ? `data = ${esc(brepr(d))}` : ''}</div>`, wire = (id, t, b) => { $(id).className = 'wire' + (b.length ? ' on' : ''); $(id).innerHTML = `<span>${t}</span><div class="bytes">${b.map(x => `<b${x === 10 ? ' class="nl"' : ''}>${x === 32 ? '␣' : esc(ch(x))}</b>`).join('') || '<span class="hint" style="margin:0">no bytes on the way</span>'}</div>`; };
+  $('cli').className = 'side ' + f.cs; $('cli').innerHTML = side('Client', f.cs, f.c, f.cd); $('srv').className = 'side ' + f.vs; $('srv').innerHTML = side('Server', f.vs, f.v, f.vd);
+  wire('w1', 'Client → server', f.w1); wire('w2', 'Server → client', f.w2); $('o2').textContent = f.o2; $('o1').textContent = f.o1;
+  const pre = (id, L, n) => $(id).innerHTML = '<code>' + L.map((l, i) => `<div${i === n ? ' class="on"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  pre('pc', CLI(f.nl), f.lc); pre('ps', SRV, f.ls); pre('pr', RL, f.lr); $('rlh').textContent = 'read_line() in netline.py' + (f.who ? `: ${f.who}` : '');
+}
+function reset() { $('items').value = 'milk tea\npizza\nquit'; $('size').value = '1024'; $('nl').checked = $('up').checked = true; begin(); }
+$('bStart').onclick = () => { if (begin()) toStage(); }; for (const id of ['size', 'nl', 'up']) $(id).onchange = begin;
+reset();
+
+window.selfTest = async () => {
+  const run = (t, size = '1024', nl = true, up = true) => { $('items').value = t; $('size').value = size; $('nl').checked = nl; $('up').checked = up; if (!begin()) return $('err').textContent; while (at < frames.length - 1) $('bStep').click(); return $('o2').textContent; }, calls = w => frames.filter(f => new RegExp(`^The ${w}'s `).test(f.msg)).length;
+  same(run('milk tea\npizza\nquit'), 'Connected. Type an item, or quit.\nItem: milk tea\nServer: Rs 35\nItem: pizza\nServer: Not on the menu\nItem: quit\n', 'first client of the notes'); same($('o1').textContent, 'Price server ready on port 8020 - Ctrl+C stops it\nClient served, requests: 2\n', 'server terminal');
+  same(run('Veg Momo').split('\n')[2], 'Server: Rs 150', 'second client of the notes'); same(/requests: 1/.test($('o1').textContent), true, 'one request');
+  same(run('Milk Tea', '4').split('\n')[2], 'Server: Rs 35', 'callout'); same(calls('server') + ' ' + calls('client'), '3 2', 'callout: three recv() calls for 9 bytes, two for the reply');
+  run('Milk Tea', '4', false); same(calls('server'), 2, 'every sentence starts with a capital letter'); same(/Both wait for ever/.test($('msg').textContent), true, 'callout: no newline');
+  same(run('milk tea', '1024', true, false), 'No server on port 8020 - start the server first.\n', 'no server');
+  same(run('\nquit').split('\n')[2], 'Server: Not on the menu', 'empty item'); same(run('मोमो', '2').split('\n')[2], 'Server: Not on the menu', 'Nepali text in small pieces'); same(calls('server'), 7, '13 bytes, 2 at a time'); same(run(''), 'Connected. Type an item, or quit.\nItem: quit\n', 'only quit'); same(/requests: 0/.test($('o1').textContent), true, 'no request');
+  same(run('constructor').split('\n')[2], 'Server: Not on the menu', 'odd name'); same(/at most 24/.test(run('x'.repeat(30))), true, 'too long'); run('<img src=x>'); same(document.querySelector('main img'), null, 'markup stays text');
+  reset();
+};
+}
+</script>
+</body>
+</html>

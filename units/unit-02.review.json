@@ -1,0 +1,110 @@
+{
+  "unit": 2,
+  "verdict": "PASS",
+  "score": 8.4,
+  "criteria": {
+    "accuracy": 8,
+    "coverage": 9,
+    "clarity": 8,
+    "active_learning": 9,
+    "examples_visuals": 8,
+    "exam_readiness": 9
+  },
+  "verify_script": "exit 0 on 3.12.3, 3.14.6 and 3.15.0b3 (18 REPL + 39 script runs). It reads the code from the notes and fails if any python/text block is unchecked. Limit: for tracebacks it compares only the last line and line numbers; the full wallet_errors.py traceback was rerun by hand on 3.12 and matches apart from the shortened path. Independently rechecked: 75.7% mark sheet, 24,000 part-time pay, 282.5 with VAT, 153.94 circle, hostel.py first error, tuple mutation, iter(list), negative deposit. All 16 Mermaid figures render. Lint: 0 errors, 11149 words = 138%. IDLE behaviour was read from idlelib source (3.14), not tested on Windows.",
+  "issues": [
+    {
+      "severity": "major",
+      "location": "2.4 Instance Methods, example 'A canteen wallet that cannot be overspent' (wallet.py), and the later sections 'What self really is' and '__str__: how an object prints'",
+      "problem": "This is the first method (other than __init__) a beginner ever reads, and it is a 35-line class with four methods, a method calling another method inside an `if`, return True/False, and `__str__`. `__str__` is used but not explained in the numbered notes; its definition comes two subsections later. The simple one-method `Cup` class, which shows how self is filled, comes after the hard example. This is abstract before concrete at the most important point of the OOP part.",
+      "fix": "Move 'What self really is' (the Cup session and its paragraph) to directly after the definition box, before wallet.py, introduced by 'Start with a class that has one method.' Move the '__str__' subsection before wallet.py too, or add a numbered note to the example: '`__str__` is a special method: print(sita) calls it to get the text to show.' No new example is needed."
+    },
+    {
+      "severity": "major",
+      "location": "2.14 Create a Module, 'Forms of import' session (`>>> import canteen as c`) and 'How Python finds a module', bullet 'restart the shell (Shell menu, Restart Shell)'",
+      "problem": "The notes say only that 'the folder of the program you run comes first', but this session is typed in a shell, where no program is running. On a lab PC, IDLE opened from the Start menu does not start in the student's folder, so `import canteen` gives ModuleNotFoundError. The Restart Shell advice leads to the same error: in idlelib, F5 changes to the file's folder and adds it to sys.path, while Restart Shell starts a new process without that folder.",
+      "fix": "Before the session add: 'In IDLE, first open sale.py and press F5; the shell then looks in that folder. In Command Prompt, go to the folder with cd and then start python.' Replace the bullet's advice with: 'If you edit canteen.py, save it and press F5 on sale.py again: F5 restarts the shell and loads the new version.' Add the shell case to answer 2.14 check 3."
+    },
+    {
+      "severity": "major",
+      "location": "2.11 Function Parameters, example 'Changing an object or giving the name a new one', note 3: 'Numbers, strings and tuples are immutable, so a function can never change the caller's value'",
+      "problem": "False for a tuple that contains a list: with `def f(t): t[0].append('tea')`, the caller's `(['momo'], 2)` becomes `(['momo', 'tea'], 2)`. It also contradicts Python I, Unit 6, section 'A tuple that contains a list'.",
+      "fix": "Write: 'Numbers and strings are immutable, so a function can never change the caller's value; it must return a new one. A tuple is immutable too, but a list inside it can still be changed (Python I, Unit 6).'"
+    },
+    {
+      "severity": "minor",
+      "location": "2.6 Polymorphism, payments.py, Figure 2.8 and 2.5 'When to inherit'",
+      "problem": "The base class `Payment` is itself the cash method (`name = \"Cash\"`, fee 0), so `Card(Payment)` reads as 'a card is a kind of cash'. This weakens the 'is a' rule taught one topic earlier.",
+      "fix": "Keep `Payment` as the general parent (`name = \"Payment\"`, fee 0), add `class Cash(Payment): name = \"Cash\"`, use `Cash()` in the loop, and change the 'Payment' branch label in Figure 2.8 to 'Cash'. The output stays the same."
+    },
+    {
+      "severity": "minor",
+      "location": "2.8 Iterators, table row 'Examples', Iterator column: `iter(list)`",
+      "problem": "Typed as written, `iter(list)` raises TypeError: 'type' object is not iterable, because `list` is the class.",
+      "fix": "Change it to `iter([1, 2])`."
+    },
+    {
+      "severity": "minor",
+      "location": "2.5 Inheritance, example 'People in a college' (people.py)",
+      "problem": "The first inheritance code a beginner sees combines inheriting, super().__init__, extending an override, replacing an override and isinstance. No smaller example comes first.",
+      "fix": "Put a short session before it: `class Person` with `greet()` returning \"Namaste\", `class Student(Person): pass`, then `Student().greet()` giving 'Namaste', and one sentence: 'Student has no code of its own, yet it can greet.'"
+    },
+    {
+      "severity": "minor",
+      "location": "2.4 Instance Methods, hook 'How can an object protect its own data?' and wallet.py",
+      "problem": "The wallet still accepts negative amounts: `sita.deposit(-500)` makes the balance negative and `sita.pay(-50)` adds money. A student may believe the object is fully protected.",
+      "fix": "Add after note 3: 'This wallet still accepts a negative amount, such as deposit(-500). Topic 2.7 shows how to refuse it with BadAmount.'"
+    },
+    {
+      "severity": "minor",
+      "location": "2.4 Instance Methods, '\"Private\" attributes' and the instance-method definition",
+      "problem": "Instance methods are not contrasted with class and static methods, and name mangling (`self.__balance`) is not mentioned. Both are common in textbooks and exam questions on this topic.",
+      "fix": "Add two or three sentences: a method marked `@classmethod` receives the class as `cls`; one marked `@staticmethod` receives neither; a name with two leading underscores is stored as `_Wallet__balance`, which makes accidental outside use harder. Say that this unit uses only instance methods."
+    },
+    {
+      "severity": "minor",
+      "location": "2.6 Operator overloading: 'Each operator calls a special method' and its table",
+      "problem": "The table also lists `len(a)` and `print(a)`, which are functions, not operators.",
+      "fix": "Change the sentence to: 'Each operator, and some built-in functions such as len() and print(), calls a special method.'"
+    },
+    {
+      "severity": "minor",
+      "location": "2.4 Figure 2.6 (sequence diagram)",
+      "problem": "The arrows labelled print \"bought\" / print \"cannot afford\" go from the wallet to the Program, as if buy() returned that text. buy() prints to the screen and returns None.",
+      "fix": "Draw the print as a self-message on W (`W->>W: print \"bought\"`) and add `W-->>P: buy() ends` after the alt block."
+    },
+    {
+      "severity": "minor",
+      "location": "2.2 Figure 2.3, 2.5 Figure 2.7 and 2.7 Figure 2.9",
+      "problem": "Inheritance arrows point from parent to child in 2.3 and 2.9 but from child to parent in 2.7. The text explains 2.7 and 2.9, not 2.3.",
+      "fix": "Add under Figure 2.3: 'Here an arrow goes from a base class to a class built from it.'"
+    },
+    {
+      "severity": "minor",
+      "location": "2.11, sentence 'Default values have one famous trap, a list as a default; Unit 4 returns to it.' and 'You saw `/` in `help(len)`'",
+      "problem": "The default-list trap was already taught in Python I, Unit 5, and `help(len)` was in Python I, Unit 1. Without the references, students will not know where to look back.",
+      "fix": "Write '... a list as a default (Python I, Unit 5, \"the mutable default trap\"); Unit 4 returns to it.' and 'You saw `/` in `help(len)` (Python I, Unit 1).'"
+    },
+    {
+      "severity": "minor",
+      "location": "2.14 definition of package, the next paragraph ('packages from the internet, installed with pip'), and 'Python searches the folders in the list sys.path, in order'",
+      "problem": "'Package' is defined as a folder of modules and then used for something downloaded with pip, without a link between the two. Also, modules built into Python itself, such as `sys` and `time`, are found before any folder is searched, so the order given is incomplete.",
+      "fix": "Write 'A package is a folder of modules; people also use the word for a library you install with pip.' Begin the search paragraph with 'After the few modules built into Python itself, such as sys, Python searches ...'."
+    },
+    {
+      "severity": "minor",
+      "location": "Key terms table",
+      "problem": "Terms defined in definition boxes are missing: iterable, `yield`, positional-only parameter, variable arguments (`*args`, `**kwargs`), `global`/`nonlocal`, package, raise. Encapsulation and abstraction, two of the four OOP ideas in 2.1, are also missing.",
+      "fix": "Add one row for each, copying the one-line meanings from the topic text."
+    },
+    {
+      "severity": "minor",
+      "location": "Answers, 2.2 New Style Classes: 'Your turn: none in this topic.'",
+      "problem": "This is a note about the template, not an answer; it makes students look for a missing exercise.",
+      "fix": "Delete the line."
+    }
+  ],
+  "strengths": [
+    "Every printed output is tied to the notes by the verify script on three Python versions.",
+    "Misconception boxes target real beginner errors: missing self, shared class-body list, missing super().__init__()."
+  ]
+}

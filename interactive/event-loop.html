@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Events, handlers and the event loop</title>
+<meta name="description" content="Use a small window and watch each event go to the event loop, which looks for a connected handler and calls it. Change command= and bind(), and see a slow handler freeze the window.">
+<meta name="topic" content="5.2">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.stage h2:not(:first-child) { margin-top: 14px; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 130px; overflow-y: auto; } }
+.err, .msg, .hint { overflow-wrap: anywhere; }
+@media (min-width: 900px) { .below { grid-column: 2 / -1; } }
+@media (max-width: 899px) { .near { order: -1; } }
+code, .msg b { white-space: pre-wrap; }
+.win { border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; max-width: 340px; margin: 0 auto 12px; background: var(--bg); user-select: none; }
+.win .bar0 { background: var(--ink); color: var(--panel); font-size: 13px; padding: 3px 10px; }
+.win .in { padding: 12px; display: grid; gap: 10px; justify-items: center; }
+#wLabel { padding: 6px 10px; border: 1px dashed var(--line); cursor: default; touch-action: manipulation; }
+#wBox { max-width: 180px; }
+.win.frozen { opacity: .55; filter: grayscale(1); }
+.flow { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); align-items: stretch; gap: 4px; }
+.flow > div { border: 1.5px solid var(--line); border-radius: 9px; padding: 8px 10px; min-width: 0; font-size: 14px; min-height: 86px; }
+.flow > span { align-self: center; text-align: center; font-size: 20px; }
+.flow h3 { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.flow .busy { border-color: var(--warn); background: var(--warn-soft); }
+.ev { display: inline-block; font: 600 12px ui-monospace, monospace; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 6px; padding: 2px 6px; margin: 2px 3px 2px 0; overflow-wrap: anywhere; }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .acts button { font-size: 14px; }
+.chk { display: flex; gap: 8px; align-items: center; color: var(--ink); } .chk input { width: 20px; height: 20px; flex: none; }
+#tl td { font-size: 13px; overflow-wrap: anywhere; vertical-align: top; } #tl code { font-size: 12.5px; }
+.ctl select { font-family: ui-monospace, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Events, handlers and the event loop</h1>
+  <p>Everything you do in the window becomes an event. The event loop takes the events one by one.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>How is each widget connected?</h2>
+    <div class="field"><label for="cL">The label</label><select id="cL"></select></div>
+    <div class="field"><label for="cB">The button</label><select id="cB"></select></div>
+    <div class="field"><label for="cE">The entry box</label><select id="cE"></select></div>
+    <label class="chk" for="slow"><input id="slow" type="checkbox"> add() is slow: it sleeps for 4 seconds</label>
+    <p class="hint">A change starts the program again.</p>
+    <hr>
+    <h2>Or let the page do it</h2>
+    <div class="acts">
+      <button id="aL">Click the label</button><button id="aD">Double-click it</button><button id="aB">Press Add</button>
+      <button id="aM">Move onto the box</button><button id="aK">Type “m” in the box</button><button id="aR">Press Enter in the box</button>
+    </div>
+    <button id="bReset" class="wide" style="margin-top:10px">Reset</button>
+  </section>
+
+  <section class="panel stage" aria-label="Window and event loop">
+    <div id="msg" class="msg" role="status" aria-live="polite"></div>
+    <div class="win" id="win" role="group" aria-label="The window of the program"><div class="bar0">Events</div><div class="in">
+      <div id="wLabel">Veg momo Rs 150</div><button id="wBtn">Add</button><input id="wBox" type="text" maxlength="20" autocomplete="off" aria-label="Entry box in the window"></div></div>
+    <div class="flow"><div><h3>Events waiting</h3><div id="queue"></div></div><span>→</span><div id="loop"></div></div>
+    <h2>Console</h2><pre class="out" id="out" tabindex="0" aria-live="polite"></pre>
+  </section>
+  <section class="panel" aria-label="Program"><h2>Program</h2><pre id="code" tabindex="0"></pre></section>
+  <section class="panel" aria-label="History"><h2>Last events, newest first</h2><table id="tl"></table></section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const code = s => `<code>${esc(s)}</code>`;
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+// [line of code, event that is bound (null: command=), handler, called at once?]
+const B = (w, e, h) => [`${w}.bind("${e}", ${h})`, e, h], CON = {
+  cL: [B('label', '<Button-1>', 'clicked'), B('label', '<Double-Button-1>', 'clicked'), B('label', '<Button-1>', 'add'), B('label', '<Enter>', 'clicked'), ['# label: not connected', '', null]],
+  cB: [['command=add', null, 'add'], ['command=add()', null, 'add', true], ['command=clicked', null, 'clicked']],
+  cE: [B('box', '<Return>', 'save'), B('box', '<Enter>', 'save'), B('box', '<Key>', 'save')] };
+const DEF = { add: 0, clicked: 3, save: 6 };
+let queue = [], busy = '', out = '', rows = [], run = 0, quick = false, line = -1, lines = [], working = null;
+const sleep = ms => quick ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
+const con = k => CON[k][$(k).selectedIndex];
+function program() {
+  const b = con('cB')[0];
+  return ['def add():', ...($('slow').checked ? ['    time.sleep(4)        # slow!'] : []), '    print("Button pressed")', '', 'def clicked(event):', '    print("Label clicked at x =", event.x, "y =", event.y)', '', 'def save(event):', '    print("In the box:", box.get())', '', 'root = tk.Tk()', 'root.title("Events")', 'label = tk.Label(root, text="Veg momo Rs 150")', 'label.pack()', con('cL')[0],
+    `button = tk.Button(root, text="Add", ${b})`, 'button.pack()', 'box = tk.Entry(root)', 'box.pack()', con('cE')[0], 'root.mainloop()'];
+}
+const defLine = h => lines.findIndex(l => l.startsWith('def ' + h + '('));
+function say(m, kind = '') { $('msg').innerHTML = m; $('msg').className = 'msg ' + kind; }
+function show() {
+  $('queue').innerHTML = queue.map(e => `<span class="ev">${esc(e.ev)} on ${e.w}</span>`).join('') || '<span class="hint">none</span>';
+  $('loop').className = busy ? 'busy' : ''; $('loop').innerHTML = `<h3>Event loop</h3>${busy ? `<b>busy</b>: running ${code(busy + '()')}. It cannot take the next event.` : 'waiting for the next event'}`;
+  $('win').classList.toggle('frozen', busy === 'add' && $('slow').checked);
+  $('out').textContent = out; $('code').innerHTML = '<code>' + lines.map((l, i) => `<div${i === line ? ' class="on"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  $('tl').innerHTML = '<tr><th scope="col">Event</th><th scope="col">Result</th></tr>' + rows.slice(0, 7).map(r => `<tr><td>${code(r[0])}<br>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+}
+function start() {
+  run++; queue = []; busy = ''; out = ''; rows = []; working = null; lines = program(); line = lines.length - 1; $('wBox').value = '';
+  if (con('cB')[3]) { out = 'Button pressed\n'; say(`${code('command=add()')} has brackets, so Python called ${code('add()')} <b>at once</b>, before the window was ready. The button got its result, ${code('None')}. Now press Add.`, 'bad'); }
+  else say(`The window is open and ${code('mainloop()')} waits. Click the label, press Add, or type in the box.`);
+  show();
+}
+// What Tk does with an event: the most exact binding of the widget wins; <Key> fits every key
+function fits(k, ev) {
+  const [, e] = con(k); if (k === 'cB') return ev === 'press';
+  return e === ev || (e === '<Key>' && ev === '<Return>') || (e === '<Button-1>' && ev === '<Double-Button-1>');
+}
+function post(w, k, ev, d = {}) { queue.push({ w, k, ev, ...d }); show(); working ||= work(run); return working; }
+async function work(me) {
+  while (queue.length && me === run) {
+    await sleep(350); if (me !== run) return; const e = queue.shift(); if (e.ch) $('wBox').value = ($('wBox').value + e.ch).slice(0, 20); const [src, , h, atOnce] = con(e.k), name = e.ev === 'press' ? 'pressed' : e.ev, where = `on the ${e.w}`;
+    if (!fits(e.k, e.ev) || atOnce) { line = lines.length - 1;
+      say(atOnce ? `The button was pressed, but its command is ${code('None')}. <b>Nothing happens.</b>` : `${code(name)} ${where}: no handler is connected to this event. The event loop <b>ignores</b> it.${e.ev === '<Return>' && con('cE')[1] === '<Enter>' ? ` ${code('<Enter>')} means that the mouse pointer moves onto the widget, <b>not</b> the Enter key.` : ''}`, atOnce ? 'bad' : '');
+      rows.unshift([name, e.w, atOnce ? 'command is None' : 'ignored']); show(); continue; }
+    const passes = e.k !== 'cB', needs = h !== 'add', call = `${h}(${passes ? 'event' : ''})`; busy = h; line = defLine(h);
+    if (passes !== needs) {
+      const err = needs ? `TypeError: ${h}() missing 1 required positional argument: 'event'` : `TypeError: ${h}() takes 0 positional arguments but 1 was given`; out += `Exception in Tkinter callback\n  ...\n${err}\n`; busy = '';
+      say(`${code(name)} ${where}: the event loop calls ${code(call)}. <b>${esc(err)}</b>. ${passes ? `${code('bind()')} always passes an event object.` : `${code('command=')} passes nothing.`} The window stays open and the loop goes on.`, 'bad'); rows.unshift([name, e.w, code(call) + ': TypeError']); show(); await sleep(400); continue; }
+    say(`${code(name)} ${where}: a handler is connected. The event loop calls ${code(call)}${passes ? ' and passes the event object' : ' with no argument'}.${e.ev === '<Key>' && h === 'save' ? ' The handler runs <b>before</b> the new letter is in the box.' : ''}`, 'ok'); show();
+    if (h === 'add' && $('slow').checked) { line++; say(`${code('add()')} is sleeping. The event loop must wait for it, so the window is <b>frozen</b>. Click something now: your events only wait in the queue.`, 'warn'); show(); await sleep(4000); } else await sleep(650);
+    if (me !== run) return;
+    out += h === 'add' ? 'Button pressed\n' : h === 'clicked' ? `Label clicked at x = ${e.x} y = ${e.y}\n` : `In the box: ${e.text}\n`; line = defLine(h) + (h === 'add' && $('slow').checked ? 2 : 1); busy = '';
+    say(`${code(h + '()')} has finished. The event loop ${queue.length ? `takes the next of ${queue.length} waiting event${queue.length > 1 ? 's' : ''}` : 'waits again'}.`, 'ok'); rows.unshift([name, e.w, 'ran ' + code(call)]); show(); await sleep(300);
+  }
+  if (me === run) { working = null; line = lines.length - 1; show(); }
+}
+let lastDown = 0;
+const label = (x, y, twice) => post('label', 'cL', twice ? '<Double-Button-1>' : '<Button-1>', { x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) }), press = () => post('button', 'cB', 'press'), key = (ev, ch) => post('box', 'cE', ev, { text: $('wBox').value + queue.map(q => q.ch || '').join(''), ch });
+$('wLabel').addEventListener('pointerdown', e => { if (e.button) return; const t = performance.now(), two = t - lastDown < 450; lastDown = t; label(e.offsetX, e.offsetY, two); });
+$('wLabel').addEventListener('pointerenter', e => post('label', 'cL', '<Enter>', { x: Math.max(0, Math.round(e.offsetX)), y: Math.max(0, Math.round(e.offsetY)) }));
+$('wBox').addEventListener('pointerenter', () => key('<Enter>')); $('wBtn').onclick = press;
+$('wBox').addEventListener('keydown', e => { // a frozen window shows a typed letter only after the handler has finished
+  const late = ($('win').classList.contains('frozen') || queue.some(q => q.ch)) && e.key.length === 1 && !e.ctrlKey && !e.metaKey; if (late) e.preventDefault(); key(e.key === 'Enter' ? '<Return>' : '<Key>', late ? e.key : undefined); });
+$('aL').onclick = () => label(12, 5); $('aD').onclick = () => { label(12, 5); return label(12, 5, true); }; $('aB').onclick = press; $('aM').onclick = () => key('<Enter>');
+$('aK').onclick = () => { key('<Key>'); if ($('wBox').value.length < 20) $('wBox').value += 'm'; }; $('aR').onclick = () => key('<Return>');
+for (const k of ['cL', 'cB', 'cE']) { $(k).innerHTML = CON[k].map(c => `<option>${esc(c[0])}</option>`).join(''); $(k).onchange = start; }
+$('slow').onchange = start;
+function reset() { $('cL').selectedIndex = $('cB').selectedIndex = $('cE').selectedIndex = 0; $('slow').checked = false; start(); }
+$('bReset').onclick = reset; reset();
+
+window.selfTest = async () => {
+  quick = true; const go = async (l, b, e, ...acts) => { $('cL').selectedIndex = l; $('cB').selectedIndex = b; $('cE').selectedIndex = e; start(); for (const a of acts) { $(a).click(); while (working) await working; } return $('out').textContent; };
+  same(await go(0, 0, 0, 'aL', 'aB'), 'Label clicked at x = 12 y = 5\nButton pressed\n', 'events.py');
+  same(await go(2, 0, 0, 'aL'), 'Exception in Tkinter callback\n  ...\nTypeError: add() takes 0 positional arguments but 1 was given\n', 'callout: add() with bind()');
+  same(await go(0, 1, 0, 'aB'), 'Button pressed\n', 'command=add(): runs once, at the start'); same(rows[0][2], 'command is None', 'the button is dead');
+  same(await go(0, 2, 0, 'aB'), "Exception in Tkinter callback\n  ...\nTypeError: clicked() missing 1 required positional argument: 'event'\n", 'command=clicked');
+  same(await go(0, 0, 1, 'aR'), '', '<Enter> is not the Enter key'); same(/not<\/b> the Enter key/.test($('msg').innerHTML), true, 'and the page says so'); same(await go(0, 0, 1, 'aM'), 'In the box: \n', 'pointer moves onto the box');
+  same(await go(0, 0, 0, 'aK', 'aR'), 'In the box: m\n', '<Return>'); same(await go(0, 0, 2, 'aR'), 'In the box: \n', '<Key> fits every key');
+  same(await go(0, 0, 2, 'aK', 'aR'), 'In the box: \nIn the box: m\n', '<Key>: the handler runs before the letter is in the box'); same($('code').querySelector('.on').textContent, 'root.mainloop()', 'back in mainloop()');
+  same(await go(1, 0, 0, 'aL'), '', 'one click is no double click'); same(await go(1, 0, 0, 'aD'), 'Label clicked at x = 12 y = 5\n', 'double click'); same((await go(0, 0, 0, 'aD')).split('\n').length, 3, 'two presses'); same(await go(4, 0, 0, 'aL'), '', 'not connected');
+  $('cL').selectedIndex = 0; $('slow').checked = true; start(); $('aB').click(); $('aL').click(); $('aL').click(); same(queue.length, 3, 'events wait'); while (working) await working; same($('out').textContent, 'Button pressed\n' + 'Label clicked at x = 12 y = 5\n'.repeat(2), 'and are handled in order');
+  reset(); quick = false;
+};
+}
+</script>
+</body>
+</html>

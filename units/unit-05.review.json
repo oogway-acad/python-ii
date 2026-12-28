@@ -1,0 +1,69 @@
+{
+  "unit": 5,
+  "verdict": "PASS",
+  "score": 9.2,
+  "criteria": {
+    "accuracy": 9,
+    "coverage": 10,
+    "clarity": 9,
+    "active_learning": 9,
+    "examples_visuals": 9,
+    "exam_readiness": 9
+  },
+  "verify_script": "exit 0 on Python 3.12.3 (Tk 8.6) and 3.14.6 (Tk 9.0): 6 sessions, 22 scripts, 19 sketches. Real widgets, real handlers. Three limits: check_sketch() compares widget texts but not their positions or the width of Text boxes; tracebacks in >>> sessions are compared by last line only; <Return> is fired through a substitute virtual event because a hidden window has no focus. Independently rechecked: widget coordinates of every window script that has a sketch (withdrawn windows), the canteen bill (472.50), the full pack/grid traceback on both Tk versions, the '0.0' index, and all nine rendered diagrams.",
+  "issues": [
+    {
+      "severity": "minor",
+      "location": "5.8 example 'Discount and take-away box', window sketch of extras.py",
+      "problem": "The sketch lines up both check buttons on the left. The code uses plain pack(), which centres each one: measured on Tk 8.6, the Student box starts 15 pixels to the right of the Take-away box. The verify script does not test positions, so it passes.",
+      "fix": "Centre the Student line in the sketch: '|    [x] Student (10% off)    |' (4 spaces before and after, same total width). Or keep the sketch and add anchor=\"w\" to both pack() calls, explaining anchor in one sentence; centring the sketch is simpler."
+    },
+    {
+      "severity": "minor",
+      "location": "5.8 canteen_app.py, make_bill(), 'if is_student:'",
+      "problem": "If Student is ticked and every quantity is 0, the bill prints 'Discount 10%   -0.00', because -discount is the float -0.0. A student can reach this with two clicks, and the status label still says 'Bill ready'.",
+      "fix": "Change the test to 'if is_student and total > 0:'. Add a check to the canteen_app.py driver in unit-05.verify.py: make_bill({'Veg momo': 0}, True) must not contain 'Discount'. The printed sample bill does not change."
+    },
+    {
+      "severity": "minor",
+      "location": "5.4 misconception 'I can pack the title and grid the rest', traceback",
+      "problem": "The traceback is shortened without saying so. Real Python also prints lines from inside the library (File \".../tkinter/__init__.py\", line ..., in grid_configure / self.tk.call( ) between the '<stdin>' line and the TclError. The style notes ask for exact output, and the verify script compares only the last line.",
+      "fix": "Add to the paragraph after the block: 'Python also prints a few lines from inside the tkinter module, left out here; read the last line first.'"
+    },
+    {
+      "severity": "minor",
+      "location": "5.1 example 'An event loop without a window' (tiny_loop.py)",
+      "problem": "'handler' appears in the code, the printed output and the dict name 'handlers', but it is defined only in 5.2.",
+      "fix": "In the sentence before the code, add: 'A function that answers an event is called a **handler** (more in 5.2).'"
+    },
+    {
+      "severity": "minor",
+      "location": "5.2 '`widget.bind(event, handler)` works on every widget and for any event' and the event table",
+      "problem": "Key events such as <Return> and <Key> reach only the widget that has the focus. A student who binds <Return> to a label sees nothing happen, and focus is not mentioned until 5.6.",
+      "fix": "Add under the event table: 'Key events go only to the widget that is being typed in (it has the **focus**, topic 5.6), so <Return> is normally bound to an entry.'"
+    },
+    {
+      "severity": "minor",
+      "location": "5.7 misconception 'The first character is at \"0.0\", or at 0'",
+      "problem": "Tk does not reject \"0.0\": box.get(\"0.0\", \"end\") returns the whole text on both Tk 8.6 and 9.0. A student who tests the 'mistake' finds that it works and may distrust the notes. The number 0 does fail (bad text index \"0\").",
+      "fix": "Add: 'Tk quietly treats \"0.0\" as \"1.0\", so it seems to work, but there is no line 0; always write \"1.0\". The number 0 gives TclError: bad text index.'"
+    },
+    {
+      "severity": "minor",
+      "location": "Window sketches of feedback.py (5.7), sign.py (Answers 5.7) and intro.py (Answers Q12)",
+      "problem": "The Text boxes are drawn 2 characters narrower than the code makes them: 28 for width=30 in feedback.py and sign.py, and 24 for width=26 in intro.py. The canteen sketch is right (30).",
+      "fix": "Widen each Text line by 2 spaces and the rest of each sketch to match, keeping the other widgets centred."
+    },
+    {
+      "severity": "minor",
+      "location": "Before you start; Connections",
+      "problem": "Dictionaries, .items() and enumerate() are used in 5.1 and canteen_app.py but are not listed as prerequisites. Unit 4 is never mentioned, although its Connections section says its containers hold the data behind the Unit 5 windows. Storing functions in a dict was taught in Unit 2 (topic 2.10, actions.py), which itself points forward to these buttons, yet Connections credits only sorted(key=...).",
+      "fix": "Add the bullet 'Dictionaries (Python I, Unit 6) and `.items()`, `enumerate()` (Unit 1).' In Connections, write: 'Giving a function to other code, seen with `sorted(key=...)` in Python I and with the dict of functions in Unit 2, became the handler. The dictionaries of Unit 4 hold the menu and the entries.'"
+    }
+  ],
+  "strengths": [
+    "All 22 scripts run with real widgets and simulated user actions on Tk 8.6 and 9.0; each mistake in Q14 was reproduced one at a time.",
+    "The two famous traps (command=f() and storing the result of pack()) are shown with real output and tested again in Q6 and Q14.",
+    "References to Python I Unit 5 and to Units 1, 2 and 3 were checked and are correct; advice (py -m tkinter, IDLE behaviour) suits Windows lab PCs."
+  ]
+}

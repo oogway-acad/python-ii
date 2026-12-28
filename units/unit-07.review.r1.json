@@ -1,0 +1,56 @@
+{
+  "unit": 7,
+  "verdict": "FAIL",
+  "score": 8.7,
+  "criteria": {
+    "accuracy": 8,
+    "coverage": 9,
+    "clarity": 9,
+    "active_learning": 9,
+    "examples_visuals": 9,
+    "exam_readiness": 9
+  },
+  "verify_script": "exit 0 on 3.12.3 and 3.14.6 (5 sessions, 15 scripts, 15 terminal blocks). It runs real servers and clients as separate processes with ports swapped for free ones; tracebacks are compared by last line only; nothing is tested on Windows, and it does not say so in its output. Independently rechecked by hand in two tmux terminals with the original ports: daytime, hello, price (client, list, Ctrl+C, server stopped under a connected client, immediate restart), library, echo and thukpa. All printed outputs match except the date. save_time.py was not repeated by hand. All six diagrams rendered and match the code. Windows claims checked against documentation only: Microsoft's Winsock error list (10048, 10061) and SO_REUSEADDR page, a comment in CPython's socket.create_server (no SO_REUSEADDR needed on Windows for a restart), and bpo-41437 (Ctrl+C is held until a socket call returns). No official source was found for the firewall prompt not appearing on 127.0.0.1 or for Cancel being harmless; the notes hedge the first with 'normally'.",
+  "issues": [
+    {
+      "severity": "critical",
+      "location": "7.5 check question 2 ('A client's computer loses power in the middle of a request, and recv() raises ConnectionResetError') and its answer",
+      "problem": "Wrong cause. A computer that loses power sends nothing, so a server waiting in recv() gets no error and no b\"\": it waits for ever, because conn has no timeout. Tested by cutting the loopback link in a private network namespace with a client connected: recv() was still waiting after 20 seconds. With this iterative server that blocks every later client, the opposite of the printed answer ('the outer loop accepts the next client').",
+      "fix": "Change the question to: 'On Windows, a user closes the client's window in the middle of a conversation, and recv() raises ConnectionResetError. What does the price server do?' The present answer is then right. Add to the answer: 'If the client's computer loses power, no message arrives at all: recv() keeps waiting and the other clients wait too. A timeout on conn would cure this, with TimeoutError added to the except clause.'"
+    },
+    {
+      "severity": "minor",
+      "location": "7.2 'Your turn' hello_server.py (also any second run of daytime_server.py)",
+      "problem": "On Linux, running hello_server.py soon after daytime_server.py, as a student following the page would, stops with OSError: [Errno 98] Address already in use. Reproduced by hand. Both use port 8013, the server closes first, and neither sets the option. The explanation comes only in 7.5. Windows is not affected.",
+      "fix": "Add to the try box: 'On Linux, if you see \"Address already in use\", wait about a minute and try again; topic 7.5 explains why.'"
+    },
+    {
+      "severity": "minor",
+      "location": "7.3 netline.py docstring, and point 3 'Like a file'",
+      "problem": "If the other side closes after sending part of a line, read_line() returns that part without a newline (tested: 'milk t'). The docstring promises the line with its newline, or \"\". The price server would answer the cut request as if it were complete.",
+      "fix": "Add to point 4 'The limit': 'If the other side closes in the middle of a line, read_line() returns the part that arrived, without \"\\n\".'"
+    },
+    {
+      "severity": "minor",
+      "location": "Q13 model answer, partition(\" \")",
+      "problem": "partition() is explained only inside the answer. The style notes say model answers use only what the unit body (or an earlier unit) teaches; Units 1-6 do not teach it, so a student could not have written this line.",
+      "fix": "Use taught tools: words = request.strip().lower().split(); command = words[0] if words else \"\"; title = \" \".join(words[1:]). Replace the partition sentence by one line on this and rerun verify."
+    },
+    {
+      "severity": "minor",
+      "location": "7.5 'Do not set SO_REUSEADDR on Windows ... a second server may take a port that is already in use'",
+      "problem": "Correct for two copies of a server that both set the option. Microsoft's table for current Windows shows that, when the first server did not set it, the second bind to the same specific address is refused (WSAEACCES). The notes do not say which case they mean.",
+      "fix": "Write: 'There it means something else: if both servers set it, the second may take a port that is already in use, ...'. Make the same change in the Q11 model answer."
+    },
+    {
+      "severity": "minor",
+      "location": "Further reading, RFC 867 'the original one-page description'",
+      "problem": "The RFC is two pages (its footer reads [Page 2]).",
+      "fix": "Write 'the original two-page description'."
+    }
+  ],
+  "strengths": [
+    "Programs, outputs and explanations agree when run by hand as separate processes.",
+    "The stream problem, a defined line protocol and the Windows/Linux differences are taught clearly."
+  ]
+}

@@ -1,0 +1,8 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.tmp.docx
+~$*
+.~lock.*
+node_modules/

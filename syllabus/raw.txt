@@ -1,0 +1,37 @@
+**Course objectives:**
+
+Objectives of this course are to provide object Oriented Skills, skill of designing Graphical user Interfaces, andability to write database applications in Python.
+
+**Course Contents:**
+
+**Unit 1:** An Introduction to Python, Python Data Structures & Data Types, String Operations in Python, Simple Input & Output, Simple Output Formatting, Operators in python. Python Program Flow, Indentation, The If statement and its' related statement, the while loop, the for loop, the range statement, Break &Continue. **[6 Hrs]**
+
+**Unit 2:** Classes in Python • New Style Classes • Creating Classes • Instance Methods • Inheritance • Polymorphism • Exception Classes & Custom Exceptions, Generators and iterators • Iterators • Generators Functions& Modules • Create your own functions • Functions Parameters • Variable Arguments • Scope of a Function• Create a Module. **[9 Hrs]**
+
+**Unit 3:** Exceptions Handling • Errors • Exception handling with try • handling Multiple Exceptions • Writing your own Exception, File Handling • File handling Modes • Reading Files • Writing& Appending to Files • Handling File Exceptions • The with statement **[5 Hrs]**
+
+**Unit 4:** Data Structures • List Comprehensions • Nested List Comprehensions • Dictionary Comprehensions • Functions • Default Parameters • Variable Arguments • Specialized Sorts,Collections • namedtuple() • deque • ChainMap • Counter • OrderedDict • defaultdict • UserDict • UserList • UserString[5 Hrs]
+
+**Unit 5:** Writing GUIs in Python (Tkinter) • Introduction • Components and Events • An Example GUI • The root Component • Adding a Button • Entry Widgets • Text Widgets • Check buttons **[5 Hrs]**
+
+**Unit 6:** Python SQL Database Access • Introduction • Installation • DB Connection • Creating DB Table • INSERT, READ, UPDATE, DELETE operations • COMMIT & ROLLBACK operation • handling Errors **[5 Hrs]**
+
+**Unit 7:** Network Programming • Introduction • A Daytime Server • Clients and Servers • The Client Program • The Server Program. **[4 Hrs]**
+
+**Unit 8:** Regular Expression • Split • Working with special characters, date, emails • Quantifiers • Match and find all • character sequence and substitute • Search method, Threads ESSENTIAL • Class and threads • multi-threading • Synchronization • Treads Life cycle •Django Overview. **[6 Hrs]**
+
+**Laboratory Work:**
+
+Thereshall belabexercisescovering featuresofabovechapters.
+
+**Reference Books:**
+
+* Python Crash Course, 2nd Edition: A Hands-On, Project-Based Introduction to Programming
+* Learning Python, 5th Edition
+* Automate The Boring Stuff with Python, 2nd Edition: Practical Programming for Total Beginners
+* Python For Everybody: Exploring Data in Python 3
+* Python (2nd Edition): Learn Python in One Day and Learn It Well. Python For Beginners with Hands-on Project
+* Python For Data Analysis: Data Wrangling with Pandas, NumPy, And IPython
+* Mastering Deep Learning Fundamentals with Python: The Absolute Ultimate Guide for Beginners to Expert and Step by Step Guide to Understand Python Programming Concepts
+* Python Pocket Reference: Python in Your Pocket
+* Elements Of Programming Interviews in Python: The Insiders' Guide

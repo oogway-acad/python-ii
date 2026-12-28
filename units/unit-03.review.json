@@ -1,0 +1,86 @@
+{
+  "unit": 3,
+  "verdict": "PASS",
+  "score": 8.5,
+  "criteria": {
+    "accuracy": 8,
+    "coverage": 9,
+    "clarity": 9,
+    "active_learning": 8,
+    "examples_visuals": 8,
+    "exam_readiness": 9
+  },
+  "verify_script": "exit 0 on 3.12.3 and 3.14.6, normal and simulated-Windows passes (6 REPL, 29 scripts, 2 input files, 4 result files). It compares only the last line of REPL tracebacks; the set_marks, re-raise and FileExistsError sessions were rerun on 3.12 and match in full. Recomputed: average 80.0, share 225.00, prices 198/33/220. The 3.6 check 1 answer was NOT properly tested (see issue 2). Lint: 0 errors, 6735 words = 150%. Windows claims checked against documentation, not on a Windows PC: Microsoft's _wopen page gives EACCES both for a sharing-mode conflict and for a directory path, and Python maps EACCES to PermissionError, so the locked-file and folder rows are right; Python's os.remove documentation confirms that removing a file in use fails on Windows. Excel's own locking is supported only by mailing-list reports.",
+  "issues": [
+    {
+      "severity": "major",
+      "location": "3.4 '### A custom exception with data', opening sentences; example 'A wallet that explains its refusal' (wallet.py)",
+      "problem": "The Unit 2 reference is wrong. The text says Unit 2 showed only 'a class with an empty body' and that storing data in __init__ is new. Unit 2 topic 2.7 already does this: LowBalance(WalletError) has __init__, super().__init__(f'need Rs ..., have Rs ...') and self.short. The worked example then repeats the same wallet scenario (amount <= 0, amount > balance, shortage of Rs 80), so the student gets a second copy instead of new depth.",
+      "fix": "Replace the two sentences with: 'In Unit 2 (topic 2.7), LowBalance stored how much money was short. Here we use the same idea inside a class, and see that a refused action leaves the object unchanged.' Preferably also change the scenario (for example a library member's book limit or a hostel room, with data the handler uses) and update Figure 3.4, the 3.4 check answers 1-3 and the verify script. If the wallet stays, say openly that it extends Unit 2's wallet."
+    },
+    {
+      "severity": "major",
+      "location": "3.6 check question 1 and its answer; unit-03.verify.py section '3.6 answers'",
+      "problem": "The answer does not follow from the program. If the try is moved outside the loop of sales_report.py and the else is kept, 'total += amount' no longer runs for each line: the program prints 'Line 2 skipped: tea,absent' and 'Total: Rs 0' (run and confirmed), not 1800. The total is 1800 only if the addition is also moved into the loop. The verify script tests such a rewritten program with 'except: pass', so it hides the difference. The answer also omits the 'Line 2 skipped' message although the question asks what is printed.",
+      "fix": "Reword the question: 'Suppose the whole loop, including total += amount, were inside one try, with the same except after the loop. What would be printed?' Answer: 'Line 2 skipped: tea,absent, then Total: Rs 1800. The bad line 2 jumps out of the loop, so lines 3 to 5 are never read.' Make the verify script run that version and compare both printed lines."
+    },
+    {
+      "severity": "minor",
+      "location": "3.8 check question 2 and its answer",
+      "problem": "The question is about a program that cannot WRITE to marks.csv, but asks which clause of load_marks() would catch it, and load_marks() only reads. PermissionError is right for the write. Whether Excel also blocks a read depends on the sharing mode it uses; no Microsoft or Python document was found that settles this.",
+      "fix": "Ask: 'Which exception would you expect? Would except OSError catch it?' Answer: 'PermissionError, because Excel has locked the file. Yes: PermissionError is a child of OSError.'"
+    },
+    {
+      "severity": "minor",
+      "location": "3.5 'Always write encoding=\"utf-8\"', sentences before and after the nepal.txt session",
+      "problem": "'Reading a UTF-8 file with the wrong encoding gives nonsense' and 'cp1252 reads every byte as a separate letter' hold for नेपाल but not for all Nepali text. Five byte values have no cp1252 character: 'विद्या' (any word with the halant sign) raises UnicodeDecodeError instead (run and confirmed). Students on Windows will meet both.",
+      "fix": "Write 'gives nonsense or a UnicodeDecodeError', and after the session: 'cp1252 tries to read every byte as a separate letter. A few bytes have no letter in cp1252, so some Nepali words, such as विद्या, give a UnicodeDecodeError instead.'"
+    },
+    {
+      "severity": "minor",
+      "location": "Figure 3.5 'Choosing a mode'",
+      "problem": "Mode x is under 'Keep old contents? Yes' and then 'Where to write?' -> 'Only if file is new'. That is not an answer to 'where', and a new file has no old contents to keep.",
+      "fix": "Add a decision after 'Only reading? No': 'Must the file be new?' Yes -> x; No -> 'Keep old contents?' with No -> w, Yes -> 'Where to write?' -> a / r+."
+    },
+    {
+      "severity": "minor",
+      "location": "3.8 exception table, row UnicodeDecodeError, column 'Parent'",
+      "problem": "The direct parent is UnicodeError, whose parent is ValueError. Figure 3.3 shows UnicodeError but not UnicodeDecodeError, so the table and the figure do not join up.",
+      "fix": "Write 'ValueError (through UnicodeError)' in the table and add UnicodeError --> UnicodeDecodeError to Figure 3.3. Adjust the verify script's table pattern and arrow count (12 to 13)."
+    },
+    {
+      "severity": "minor",
+      "location": "3.9 '### Your own context manager' and Figure 3.9",
+      "problem": "The text says with never handles the exception. That is true for files, but a class's __exit__ that returns True does suppress the exception (confirmed). A student writing an own context manager needs this rule.",
+      "fix": "Add one sentence after lab_door.py: 'Our __exit__ returns nothing, so the exception continues. If __exit__ returns True, the exception is stopped there; a file object never does this.'"
+    },
+    {
+      "severity": "minor",
+      "location": "Practice Q8 (AgeError, age below 18)",
+      "problem": "Almost the same question as Unit 2 Q10, which also asks for an AgeError raised for an age below 18. The only addition is storing the age.",
+      "fix": "Change the scenario, for example MarksError that stores the wrong marks or LoadError for a lift with a weight limit, and update the model answer."
+    },
+    {
+      "severity": "minor",
+      "location": "3.3 order.py, 3.4 wallet.py, 3.4 answer bus.py",
+      "problem": "The same file names are used for different programs in Unit 1 (order.py) and Unit 2 (wallet.py, bus.py). A student who keeps one folder will overwrite the earlier work.",
+      "fix": "Rename, for example canteen_order.py, wallet_safe.py and bus_seats.py, including every mention in the text, answers and verify script."
+    },
+    {
+      "severity": "minor",
+      "location": "3.9 paragraph 'One with can open two files'; 3.5 'Text mode and binary mode'",
+      "problem": "Both were taught in Python I, Unit 7 (the file copier with two files in one with; bytes and the \\r\\n translation), but there is no pointer back.",
+      "fix": "Add '(Python I, Unit 7)' to both places."
+    },
+    {
+      "severity": "minor",
+      "location": "3.3 'ZeroDivisionError is a descendant of Exception' and 3.8 answer 1",
+      "problem": "'Descendant' is not defined; Unit 2 uses only parent, child and subclass.",
+      "fix": "At first use write 'a descendant (a child, or a child of a child) of Exception'."
+    }
+  ],
+  "strengths": [
+    "Every syllabus topic is taught with a diagram and an example whose output is checked by running it.",
+    "The other Unit 2 references (family tree, Cat/Animal, file object as iterator) and the Python I, Unit 7 references are correct."
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "unit": 7,
+  "verdict": "PASS",
+  "score": 9.0,
+  "criteria": {
+    "accuracy": 9,
+    "coverage": 9,
+    "clarity": 9,
+    "active_learning": 9,
+    "examples_visuals": 9,
+    "exam_readiness": 9
+  },
+  "verify_script": "Round 2. Exit 0 on 3.12.3 and 3.14.6 (5 sessions, 15 scripts, 15 terminal blocks); lint 0 errors, 0 warnings, 160% of word budget. The script runs real servers and clients and says in its docstring that nothing tests Windows. Independently run on Linux, 127.0.0.1 only: price client killed (SIGKILL, SIGTERM, SIGINT) -> server sees b\"\" and prints 'Client served'; client closing with an unread reply -> ConnectionResetError, 'Client lost'; server stopped or killed under a connected client -> client prints 'The server closed the connection.'; request cut in mid-line -> answered as a request; link cut in a private network namespace with an idle client -> server waits and the next client gets nothing; the cure given in answer 7.5-2 (timeout on conn plus TimeoutError) works; link cut while a reply is being sent -> uncaught TimeoutError (issue 1). Windows statements were judged from knowledge, not run. Diagrams were read against the code, not rendered again.",
+  "round_1_issues": [
+    "critical, 7.5 check question 2 (power loss): FIXED in question and answer; new answer confirmed by test",
+    "minor, 7.2 try box, address in use: FIXED",
+    "minor, 7.3 read_line() and a cut line: FIXED in point 4",
+    "minor, Q13 partition(): FIXED, now split() and join()",
+    "minor, SO_REUSEADDR on Windows: FIXED in 7.5 and Q11",
+    "minor, RFC 867 page count: FIXED"
+  ],
+  "issues": [
+    {
+      "severity": "minor",
+      "location": "7.5 price_server.py, 'except (ConnectionError, UnicodeDecodeError)', point 3 'A lost client is reported and the server continues', and answer 7.5-2; same clause in library_server.py (Q13) and thukpa_fixed.py (Q14)",
+      "problem": "One kind of lost client still stops the server. If the client's computer disappears while a reply is on its way to it, the system gives up after some minutes and recv() raises TimeoutError ([Errno 110]), even with no timeout set on conn. TimeoutError is a child of OSError, not of ConnectionError, so the server ends with a traceback. Reproduced with the link cut and the system's retry limit lowered. It needs a client on another computer, so it cannot happen with HOST = 127.0.0.1; hence minor.",
+      "fix": "In all three servers write 'except (OSError, UnicodeDecodeError) as e:' (tested: the server reports the client and goes on). In answer 7.5-2 change the last sentence to: 'A timeout on conn, conn.settimeout(60), would cure this: recv() then raises TimeoutError, a child of OSError, and the same except clause handles it.' Change 'ConnectionResetError is a child of ConnectionError' there to '... a child of ConnectionError, and so of OSError'."
+    },
+    {
+      "severity": "minor",
+      "location": "7.4 example, point 4: 'The second handler catches a connection that breaks in the middle, for example when the server is stopped'",
+      "problem": "On Linux this example does not reach the handler. Stopping the server with Ctrl+C, or killing it, while the client waits at 'Item:' gave 'The server closed the connection.' (the empty reply of point 2) both times. A student who tries it sees a different message from the one promised.",
+      "fix": "Write: 'The second handler catches a connection that breaks in the middle. If you stop the server while a client is connected, you may see this message or the one of point 2; it depends on the system.'"
+    },
+    {
+      "severity": "minor",
+      "location": "Answer 7.5-2 (client's window closed on Windows)",
+      "problem": "It does not say what a Linux student sees. When a client program is closed or crashes there, the system closes its socket, so the server normally gets b\"\" and prints 'Client served, requests: n', not 'Client lost'. Tested with three signals.",
+      "fix": "Add after the first sentence: 'On Linux, the system usually closes the socket of a stopped program normally, so recv() returns b\"\" and the server prints Client served.'"
+    },
+    {
+      "severity": "minor",
+      "location": "Q14 (b) thukpa_fixed.py and (c)",
+      "problem": "Part (c) has 20 hostel computers connecting, but the corrected server binds to 127.0.0.1, which no other computer can reach. The model answer does not mention it, although 7.5 teaches 0.0.0.0.",
+      "fix": "Add to (c): 'For other computers to connect at all, the server must use HOST = \"0.0.0.0\" and the clients must use the server's IP address; 127.0.0.1 is only for testing on one computer.'"
+    },
+    {
+      "severity": "minor",
+      "location": "Q12 model answer, second paragraph: 'bind((HOST, PORT)) connects it to an address and port'",
+      "problem": "'connects' is the name of the client's call, so this blurs bind() and connect() in the very answer that must separate them.",
+      "fix": "Write 'gives it an address and a port'."
+    }
+  ],
+  "strengths": [
+    "Every printed output comes from real separate processes and is reproducible.",
+    "The stream problem, the line protocol and the Windows/Linux differences are taught clearly."
+  ]
+}

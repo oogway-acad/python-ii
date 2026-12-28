@@ -1,0 +1,79 @@
+{
+  "unit": 8,
+  "verdict": "PASS",
+  "score": 8.8,
+  "criteria": {
+    "accuracy": 8,
+    "coverage": 10,
+    "clarity": 9,
+    "active_learning": 9,
+    "examples_visuals": 8,
+    "exam_readiness": 9
+  },
+  "verify_script": "exit 0 on Python 3.12.3, 3.14.6 and 3.15.0b3: 16 sessions, 23 scripts, Django 6.1.4 site built and served. The script reads the code from the notes and fails on any unchecked block; it does not run venv/activate/pip or the auto-reload. Independently rechecked: about 60 tricky regex inputs on the three versions; payments.py and notice.py with changed messages; GIL, free-threading, start/join/is_alive/daemon against docs.python.org; the Django steps by hand on 127.0.0.1 (menu 200, / 404, /hours/ 200 after auto-reload, server stopped); all ten diagrams rendered. Windows commands were read, not run.",
+  "issues": [
+    {
+      "severity": "major",
+      "location": "8.6 example 'Reading payment messages' (payments.py), step 3; same pattern in the model answer to Q12 (message_report.py)",
+      "problem": "Step 3 promises that 'A message that does not fit goes to a person; it is not silently lost.' That is false for amounts with a comma, the form Units 1 and 5 use ('Rs 3,520.00', 'Rs 1,800'). Tested: with 'Rs 4,500' and 'Rs. 12,000' the program prints 4 and 12 and 'Total: Rs 16', with no 'Check by hand'. A student who copies this gets a wrong total of money without any warning.",
+      "fix": "Use AMOUNT = re.compile(r\"Rs\\.? ?(\\d[\\d,]*)\"), change the second message to 'Rs.12,000', and in the if block write: rupees = int(amount.group(1).replace(\",\", \"\")); total += rupees; print(date.group(), rupees). The printed output stays exactly the same (tested). Add to step 3: 'The comma is in the class because people write Rs 12,000; with \\d+ the match would stop at 12.' In Q12, add one sentence: 'An amount such as Rs 4,500 would need \\d[\\d,]* and replace().' Add both comma cases to unit-08.verify.py."
+    },
+    {
+      "severity": "minor",
+      "location": "8.5 example 'Making a notice ready for the web' (notice.py), step 3",
+      "problem": "Topic 8.3 accepts '+9779841000002' as a correct number, but notice.py leaves it fully visible: \\b does not fit between 977 and 98 (tested). It also masks any other ten-digit number, such as a receipt number. For a privacy task the limit should be stated.",
+      "fix": "Add to step 3: 'So +9779841000002, written without a hyphen, is not hidden either. Read the result before you publish it.' Optionally use (9[78])\\d{6}(\\d{2}) as in Q12, so that other ten-digit numbers are left alone; the output is unchanged."
+    },
+    {
+      "severity": "minor",
+      "location": "8.8 'The GIL', paragraph on the free-threaded build",
+      "problem": "'not what the normal installer gives you' is right for Windows, where it is an optional extra. But What's New in Python 3.15 says: 'The official macOS binaries now install free-threading support by default.'",
+      "fix": "Write: 'but it is a separate program (such as python3.14t), and the normal python command on Windows still has the GIL.'"
+    },
+    {
+      "severity": "minor",
+      "location": "8.7 example 'A thread class that stores its result', step 1",
+      "problem": "'super().__init__() must come first' is too strong: bill_thread.py works when the call is the last line of __init__ (tested). What matters is that it is called before start(). The quoted RuntimeError comes from leaving it out, not from its position.",
+      "fix": "Write: 'super().__init__() must be called; put it first, as a habit. Without it, start() raises RuntimeError: thread.__init__() not called.'"
+    },
+    {
+      "severity": "minor",
+      "location": "8.2 table of special characters, row `^` / `$`",
+      "problem": "'$' is given as 'the end of the text', but the re documentation says it also matches just before a newline at the end: re.search(r\"^Rs\\d$\", \"Rs5\\n\") finds a match (tested), while fullmatch() does not. No example in 8.2 uses ^ or $, although check question 1 of 8.5 asks about ^.",
+      "fix": "Add one line under the table: 're.search(r\"^\\d+$\", text) is an older way to check a whole text; $ also accepts one newline at the end, so fullmatch() is stricter.' Because search() is taught in 8.6, put the line there if you prefer."
+    },
+    {
+      "severity": "minor",
+      "location": "8.1 'Why the r before the quotes?'",
+      "problem": "'the regex never sees your \\b' uses the regex \\b, which is defined only in 8.5. The reader does not know what is lost.",
+      "fix": "Write: 'so the regex never sees your \\b (a word boundary, topic 8.5)'."
+    },
+    {
+      "severity": "minor",
+      "location": "8.5 'Nepali text'",
+      "problem": "[ऀ-ॿ]+ is recommended for words, but the Devanagari range also contains the full stop '।' and the digits: 'काठमाडौँ।' is returned with the '।' (tested).",
+      "fix": "Add: 'This range also includes the Nepali full stop । and the digits, so a word at the end of a sentence keeps its ।.'"
+    },
+    {
+      "severity": "minor",
+      "location": "Q4",
+      "problem": "'replaces every group of digits' uses 'group' in its everyday sense, but in this unit a group is a part in round brackets. A student may write (\\d+) and look for \\1.",
+      "fix": "Write: 'replaces every whole number in text with #'."
+    },
+    {
+      "severity": "minor",
+      "location": "Answers, Q9 (read_date.py)",
+      "problem": "'raise ... from None' is not taught in Unit 2, Unit 3 or this unit. It is explained only after the answer, so a student could not have produced it.",
+      "fix": "Remove 'from None' and the sentence about it; the printed output is the same. Or say in the answer that it is optional and earns no marks."
+    },
+    {
+      "severity": "minor",
+      "location": "8.11 'MVT: model, view, template'",
+      "problem": "The official Django FAQ calls the pattern 'MTV'. A student who follows the further reading will meet the other order without warning.",
+      "fix": "Add after the table: 'Django's own documentation writes MTV; it is the same three parts.'"
+    }
+  ],
+  "strengths": [
+    "Every check answer and nearly every prose claim about Python behaviour is backed by a test; the race examples fail the same way on every run."
+  ]
+}

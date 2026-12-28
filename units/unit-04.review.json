@@ -1,0 +1,80 @@
+{
+  "unit": 4,
+  "verdict": "PASS",
+  "score": 8.9,
+  "criteria": {
+    "accuracy": 9,
+    "coverage": 9,
+    "clarity": 9,
+    "active_learning": 8,
+    "examples_visuals": 9,
+    "exam_readiness": 9
+  },
+  "verify_script": "exit 0 on 3.12.3, 3.14.6 and 3.15.0b3 (3 REPL + 30 script blocks, every python/text block compared). Independently rechecked: transpose averages (84.5, 61.0, 77.5), VAT list (169.5, 203.4, 67.8), Q13 totals (215), merge_menus, popleft and deque[50000] speed, ChainMap/Counter/OrderedDict edge cases, dict vs UserDict storage, UserList and UserString return types. All 9 Mermaid diagrams render and match the code. Lint: 0 errors, 1 warning (4.5 short), 159% of budget.",
+  "issues": [
+    {
+      "severity": "major",
+      "location": "4.15 UserString, paragraph after the definition ('on a UserString subclass it is an object of your class') and the keyidea box ('UserString methods return your own class')",
+      "problem": "Too general. Only methods that return one whole new string (title(), upper(), replace(), strip(), slices, +) give your class back. split() and partition() return plain str pieces: Name('sita rai').split()[0].initials() raises AttributeError: 'str' object has no attribute 'initials' (run on 3.12 and 3.14). split() is the string method students use most, and the key idea box is what they will memorise.",
+      "fix": "Paragraph: 'on a UserString subclass, methods that return one new string, such as title(), upper() and replace(), give an object of your class. (split() still gives plain strings.)' Keyidea: 'UserString methods that return a new string, such as title(), give your own class; convert with str() when real text is needed.' Add an assert for both cases to verify.py."
+    },
+    {
+      "severity": "minor",
+      "location": "4.15, sentence after person_name.py: '(Inside join(), the comprehension may be written without its square brackets.)'",
+      "problem": "Does not match Unit 2. Topic 2.9 teaches this form by name as a generator expression ('looks like a list comprehension with round brackets. It makes a generator, not a list') and uses sum(n * n for ...). Here it is presented as a list comprehension with the brackets left off.",
+      "fix": "Replace with: '(Inside join(), w[0] for w in ... is a generator expression, Unit 2, topic 2.9.)'"
+    },
+    {
+      "severity": "minor",
+      "location": "4.13 answer, Your turn, last line: 'a complete class would also override `__getitem__`'",
+      "problem": "Incomplete advice. With only __getitem__ added, 'MOMO' in menu is still False and menu.get('MOMO') returns None (run on 3.12 and 3.14). `__getitem__` is also not explained in Units 2 to 4.",
+      "fix": "Write: '(Looking up menu[\"MOMO\"] would still fail, because only storing changes the key. Look up with small letters: menu[\"momo\"].)'"
+    },
+    {
+      "severity": "minor",
+      "location": "4.7 namedtuple(), paragraph 'Compared with a dictionary, it is immutable and a mistyped field name is an AttributeError'",
+      "problem": "Presented as an advantage over a dictionary, but reading a mistyped dictionary key also fails (KeyError). The real difference is in writing: d['amuont'] = 3 silently adds a new key.",
+      "fix": "Write: 'Compared with a dictionary, it is immutable, every record has the same fields, and you write line.qty instead of line[\"qty\"]. In a dictionary, assigning to a mistyped key silently adds a new key.'"
+    },
+    {
+      "severity": "minor",
+      "location": "4.5 Variable Arguments (whole topic)",
+      "problem": "The only procedural topic before 4.15 with no try box, and its misconception (passing a list to *args without unpacking) and key idea repeat Unit 2, topic 2.12 almost exactly. Unit 2 promises 'Unit 4 uses variable arguments again', but the student writes nothing here.",
+      "fix": "Add a short try: 'Write count_all(*lists) that returns one dictionary with how many times each item appears in all the lists. Step 1: flatten with [x for items in lists for x in items].' Put the answer, with output, in Answers 4.5. Add '(as in Unit 2, topic 2.12)' to the misconception."
+    },
+    {
+      "severity": "minor",
+      "location": "4.15 UserString (no try callout)",
+      "problem": "4.13 and 4.14 have a try problem; 4.15 does not, so objective 5 ('write safer classes with ... UserString') is never practised for strings.",
+      "fix": "Add a try: 'Add a method short() to Name that returns the first name and the initial of the last, such as Sita S. Step 1: words = self.data.split().' Give the answer in Answers 4.15."
+    },
+    {
+      "severity": "minor",
+      "location": "4.14 UserList, misconception: 'append(), insert(), extend() and m[0] = x each work directly on self.data. To check new items, override each of them, and __init__() too'",
+      "problem": "The list looks complete but omits +=, which also adds unchecked items (with only append() overridden, m += [-5] is accepted).",
+      "fix": "Write: 'append(), insert(), extend(), += and m[0] = x each work directly on self.data.'"
+    },
+    {
+      "severity": "minor",
+      "location": "4.1 example step 1: 'removes \"\" and \"abs\", so int() never fails'",
+      "problem": "The filter also silently drops '78.5' and '-5', because isdigit() accepts digits only. A student who reuses it for real marks loses valid half marks without warning.",
+      "fix": "Write: 'removes \"\" and \"abs\", so int() works on the rest. It would also drop \"78.5\", because a dot is not a digit.'"
+    },
+    {
+      "severity": "minor",
+      "location": "4.6, 'Several keys, different directions', first bullet (tuple key with minus)",
+      "problem": "Python I, Unit 6, topic 6.4 already taught key=lambda r: (-r[1], r[0]) for the same merit-list problem; here it has no back-reference, so the student cannot see that only the two-pass method is new.",
+      "fix": "Add '(Python I, Unit 6)' to the first bullet and 'This is new:' at the start of the second."
+    },
+    {
+      "severity": "minor",
+      "location": "Key terms and Summary",
+      "problem": "Terms set in bold in definition boxes are missing from Key terms: filter, default argument, field, map (ChainMap). The Summary has no point on variable arguments, or on UserList and UserString.",
+      "fix": "Add the four rows. Add one Summary bullet: '*args and **kwargs collect any number of arguments; slices of a UserList, and new strings from a UserString, keep your class.'"
+    }
+  ],
+  "strengths": [
+    "References to Units 2 and 3 (classes, super(), *args/**kwargs, raise, try/except) match those units, apart from the generator expression in 4.15.",
+    "Every misconception is a real, reproducible error."
+  ]
+}

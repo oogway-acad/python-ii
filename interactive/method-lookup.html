@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Python finds a method</title>
+<meta name="description" content="Call a method on an object and watch Python search the classes one after another, in method resolution order. Use overriding, super() and several parents, or write your own class family.">
+<meta name="topic" content="2.5">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.stage h2:not(:first-child) { margin-top: 14px; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 130px; overflow-y: auto; } }
+.err, .msg, .hint { overflow-wrap: anywhere; }
+@media (min-width: 900px) { .below { grid-column: 2 / -1; } }
+@media (max-width: 899px) { .near { order: -1; } }
+code, .msg b { white-space: pre-wrap; }
+#tree { width: 100%; display: block; }
+#tree rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+#tree text { fill: var(--ink); font: 600 14px ui-monospace, monospace; text-anchor: middle; }
+#tree text.m { font: 12px ui-monospace, monospace; fill: var(--muted); }
+#tree path { stroke: var(--muted); fill: none; stroke-width: 1.5; }
+#tree g.no rect { stroke-dasharray: 5 4; stroke: var(--bad); fill: var(--bad-soft); }
+#tree g.yes rect { stroke: var(--ok); stroke-width: 3; fill: var(--ok-soft); }
+#tree g.yes text.m { fill: var(--ink); }
+.mro { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 600 14px ui-monospace, monospace; }
+.mro span { border: 1.5px solid var(--line); border-radius: 7px; padding: 4px 8px; }
+.mro span.no { border-style: dashed; border-color: var(--bad); background: var(--bad-soft); }
+.mro span.yes { border-color: var(--ok); background: var(--ok-soft); box-shadow: 0 0 0 1.5px var(--ok); }
+.mro span small { font-weight: 400; }
+</style>
+</head>
+<body>
+<header>
+  <h1>How Python finds a method</h1>
+  <p>Python looks in the object's own class first, then follows one fixed list: the method resolution order (MRO).</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>Classes and call</h2>
+    <div class="field"><label for="ex">Example</label><select id="ex"></select></div>
+    <div class="field"><label for="src">Classes (you can change them)</label>
+      <textarea id="src" rows="14" style="width:100%" spellcheck="false" autocapitalize="off"></textarea></div>
+    <div class="field"><label for="call">Call</label><input id="call" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <button id="bStart" class="primary wide">Use these classes</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="hint">Each method is one line: <code>def name(self): return "text"</code>. After <code>return</code> you can join texts, <code>self.name()</code> and <code>super().name()</code> with <code>+</code>. An empty class has <code>pass</code>.</p>
+  </section>
+
+  <section class="panel stage" aria-label="Searching the classes">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="3200">Slow</option><option value="1800" selected>Normal</option><option value="700">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <h2>Search order (MRO) of the object's class</h2>
+    <div class="mro" id="mro"></div>
+    <h2>Class family: each arrow goes from child to parent</h2>
+    <div id="tree"></div>
+  </section>
+  <section class="panel near" aria-label="Classes"><h2>Classes</h2><pre id="code" tabindex="0"></pre></section>
+  <section class="panel" aria-label="In Python"><h2>In Python</h2><pre class="out" id="py" tabindex="0"></pre></section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+const code = s => `<code>${esc(s)}</code>`, list = x => '[' + x.map(n => `'${n}'`).join(', ') + ']';
+class Limit extends Error {}
+class PyErr extends Error {}
+const PEOPLE = 'class Person:\n    def introduce(self): return "I am Sita"\n    def contact(self): return "Sita: 9841000001"\n\nclass Student(Person):\n    def introduce(self): return super().introduce() + ", roll 12"\n\nclass Teacher(Person):\n    def introduce(self): return "Namaste, I teach here"';
+const ROLE = 'class Person: pass\n\nclass Student(Person):\n    def role(self): return "student"\n\nclass Teacher(Person):\n    def role(self): return "teacher"\n\nclass Assistant(Student, Teacher): pass';
+const EX = [['Two parents: role() (2.5)', ROLE, 'Assistant().role()'], ['An inherited method (like people.py)', PEOPLE, 'Student().contact()'], ['Overriding with super() (like people.py)', PEOPLE, 'Student().introduce()'], ['A method nobody has', PEOPLE, 'Teacher().roll()'],
+  ['super() with two parents', 'class Person:\n    def role(self): return "person"\n\nclass Student(Person):\n    def role(self): return "student, " + super().role()\n\nclass Teacher(Person):\n    def role(self): return "teacher, " + super().role()\n\nclass Assistant(Student, Teacher):\n    def role(self): return "assistant, " + super().role()', 'Assistant().role()']];
+
+// body of a method: texts, self.m() and super().m() joined by +
+function expr(t) {
+  const out = []; let s = t.trim();
+  for (;;) {
+    let m = /^"([^"\\]*)"|^'([^'\\]*)'/.exec(s); if (m) out.push({ s: m[1] ?? m[2] });
+    else if ((m = /^self\.(\w+)\(\)/.exec(s))) out.push({ self: m[1] }); else if ((m = /^super\(\)\.(\w+)\(\)/.exec(s))) out.push({ sup: m[1] });
+    else throw new Limit(`This page cannot read ${s || 'an empty value'}. Use "text", self.name() or super().name(), joined with +.`);
+    s = s.slice(m[0].length).trim(); if (!s) return out; if (s[0] !== '+') throw new Limit(`Expected + before ${s}`); s = s.slice(1).trim();
+  }
+}
+const NAME = /^[A-Za-z_]\w*$/;
+function read(text) {
+  const lines = text.replace(/\s+$/, '').split('\n'), C = new Map([['object', { name: 'object', bases: [], ms: new Map(), mro: ['object'] }]]); let cur = null, filled = true;
+  if (lines.length > 40) throw new Limit('Use at most 40 lines.');
+  const close = () => { if (!filled) throw new Limit(`IndentationError: class ${cur.name} needs an indented line after it. Write pass for an empty class.`); };
+  lines.forEach((raw, i) => { try {
+    const l = raw.replace(/#.*$/, '').trimEnd(); if (!l.trim()) return; let m;
+    if ((m = /^class\s+(\w+)\s*(?:\(([^)]*)\))?\s*:\s*(pass|\.\.\.)?$/.exec(l))) {
+      close(); const name = m[1], bases = (m[2] || '').split(',').map(x => x.trim()).filter(Boolean); if (!NAME.test(name)) throw new Limit('That class name is not possible.'); if (name.length > 12) throw new Limit('Use class names of at most 12 letters.'); if (C.has(name)) throw new Limit(`The class ${name} is written twice, or its name is already used.`);
+      for (const b of bases) if (!C.has(b)) throw new Limit(b === name || NAME.test(b) ? `NameError: name '${b}' is not defined. A parent class must come above its child.` : `This page cannot read the parent ${b}.`);
+      if (new Set(bases).size < bases.length) throw new Limit(`TypeError: duplicate base class ${bases.find((b, j) => bases.indexOf(b) < j)}`);
+      if (C.size > 9) throw new Limit('Use at most 9 classes.');
+      const bs = bases.length ? bases : ['object'], c = { name, bases: bs, shown: bases, ms: new Map(), n: i, mro: merge(name, bs, C) }; C.set(name, c); cur = c; filled = !!m[3]; return;
+    }
+    if (/^\S/.test(l)) throw new Limit('Start each class with class Name: or class Name(Parent):, and indent its methods.');
+    if (!cur) throw new Limit('IndentationError: unexpected indent.');
+    if (/^\s+(pass|\.\.\.)$/.test(l)) { filled = true; return; }
+    if ((m = /^\s+def\s+(\w+)\s*\(\s*self\s*\)\s*:\s*(.*)$/.exec(l))) { const b = m[2]; let body; if (b === 'pass' || b === '...') body = null; else if (/^return\b/.test(b)) body = expr(b.slice(6)); else throw new Limit('After the colon, write return and a text on the same line.');
+      if (/^__/.test(m[1])) throw new Limit('This page does not support special methods such as __init__. Use ordinary names.'); cur.ms.set(m[1], { body, n: i, text: b }); filled = true; return; }
+    throw new Limit('Write each method on one line: def name(self): return "text"');
+  } catch (e) { if (e instanceof Limit && !/^Line/.test(e.message)) throw new Limit(`Line ${i + 1}: ${e.message}`); throw e; } });
+  close(); if (C.size < 2) throw new Limit('Type at least one class.'); return { C, lines };
+}
+// the class itself, then the parents' lists merged: take the first head that is in no other tail
+function merge(name, bases, C) {
+  const ls = [...bases.map(b => [...C.get(b).mro]), [...bases]], out = [name];
+  while (ls.some(l => l.length)) {
+    const h = ls.filter(l => l.length).map(l => l[0]).find(x => !ls.some(l => l.indexOf(x) > 0));
+    if (!h) throw new Limit(`TypeError: Cannot create a consistent method resolution order (MRO) for bases ${[...new Set(ls.filter(l => l.length).map(l => l[0]))].join(', ')}. Python refuses this class: the parents ask for opposite orders.`);
+    out.push(h); ls.forEach(l => { if (l[0] === h) l.shift(); });
+  }
+  return out;
+}
+function build(P, call) {
+  const { C, lines } = P, m = /^\s*([A-Za-z_]\w*)\(\)\.([A-Za-z_]\w*)\(\)\s*$/.exec(call);
+  if (!m) throw new Limit('Write the call as Class().method(), such as Student().contact().'); const cls = m[1], meth = m[2]; if (!C.has(cls) || cls === 'object') throw new Limit(`There is no class ${cls} in the code.`);
+  if (/^__/.test(meth)) throw new Limit('This page does not support special methods.');
+  const mro = C.get(cls).mro, out = [], base = { code: lines, C, mro, call: call.trim(), cls }; let depth = 0;
+  const push = (msg, x = {}) => { if (out.length > 120) throw new Limit('That search is too long, or never ends: a method may be calling itself.'); out.push({ ...base, line: null, no: [], yes: null, msg, ...x }); };
+  push(`${code(call.trim())} makes a ${code(cls)} object and calls ${code(meth + '()')} on it. Predict which class's code runs, then press Step.`);
+  function find(n, from, sup) {
+    const no = from ? mro.slice(0, from) : [], skipped = [];
+    if (sup) push(`${code(`super().${n}()`)} in class ${code(sup)}: the search goes on with the class <b>after</b> ${code(sup)} in the list.`, { line: C.get(sup).ms.get(sup2).n, at: sup });
+    for (let i = from; i < mro.length; i++) {
+      const c = C.get(mro[i]), hit = c.ms.get(n);
+      if (hit) { push(`${code(c.name)} has ${code(n + '()')}. The search <b>stops here</b> and this code runs.${mro.slice(i + 1).some(x => C.get(x).ms.has(n)) ? ' Other versions further down the list are not used.' : ''}`, { no: skipped.slice(), yes: c.name, line: hit.n, kind: 'ok' }); return [c.name, hit]; }
+      skipped.push(c.name); push(`Look in ${code(c.name)}: no ${code(n + '()')} here. ${i + 1 < mro.length ? 'Go to the next class in the list.' : 'This was the last class.'}`, { no: skipped.slice(), line: c.n ?? null });
+    }
+    throw new PyErr(`AttributeError: '${sup ? 'super' : cls}' object has no attribute '${n}'`);
+  }
+  let sup2 = '';
+  function run(n, from, sup) {
+    if (++depth > 12) throw new Limit('The methods call each other without end. Python would stop with a RecursionError.');
+    const [c, h] = find(n, from, sup); let v = h.body ? '' : null, parts = 0;
+    if (h.body) for (const p of h.body) { let x = p.s; if (p.self) x = run(p.self, 0, null); if (p.sup) { sup2 = n; x = run(p.sup, mro.indexOf(c) + 1, c); }
+      if (parts++ && (v === null || x === null)) throw new PyErr(v === null ? `TypeError: unsupported operand type(s) for +: 'NoneType' and '${x === null ? 'NoneType' : 'str'}'` : 'TypeError: can only concatenate str (not "NoneType") to str'); v = parts === 1 ? x : v + x; }
+    depth--; push(`${code(`${c}.${n}()`)} ${h.body ? 'returns' : 'has no return, so it gives'} <b>${esc(v === null ? 'None' : repr(v))}</b>.`, { yes: c, line: h.n }); return v;
+  }
+  try { const v = run(meth, 0, null); push(`Finished: ${code(call.trim())} gives <b>${esc(v === null ? 'None' : repr(v))}</b>.`, { kind: 'ok', end: true, v: v === null ? '' : repr(v) }); }
+  catch (e) { if (!(e instanceof PyErr)) throw e; push(`Python stops with <b>${esc(e.message)}</b>.`, { kind: 'bad', end: true, bad: e.message, no: /^Attr/.test(e.message) ? mro : [] }); }
+  return out;
+}
+const repr = s => s.includes("'") && !s.includes('"') ? `"${s}"` : `'${s.replace(/'/g, "\\'")}'`;
+function begin() {
+  $('err').textContent = '';
+  try { load(build(read($('src').value), $('call').value)); return true; } catch (e) { if (!(e instanceof Limit)) throw e; $('err').textContent = e.message; return false; }
+}
+function draw(f) {
+  const st = n => f.yes === n ? 'yes' : f.no.includes(n) ? 'no' : '';
+  $('mro').innerHTML = f.mro.map((n, i) => `${i ? '→' : ''}<span class="${st(n)}">${i + 1}. ${esc(n)}${st(n) ? `<small> ${st(n) === 'yes' ? 'found' : 'not here'}</small>` : ''}</span>`).join('');
+  // tree: object on top; a class sits one row below its lowest parent
+  const C = [...f.C.values()], row = new Map(), rows = []; for (const c of C) { const r = c.bases.length ? Math.max(...c.bases.map(b => row.get(b))) + 1 : 0; row.set(c.name, r); (rows[r] ||= []).push(c); }
+  const W = Math.max(290, $('tree').clientWidth), per = W < 500 ? 3 : 5, lines = rows.flatMap(r => { const o = []; for (let i = 0; i < r.length; i += per) o.push(r.slice(i, i + per)); return o; });
+  const pos = new Map(); let y = 4; for (const r of lines) { const h = Math.max(...r.map(c => 28 + 15 * Math.max(1, c.ms.size))), bw = Math.min(170, W / Math.max(r.length, 2) - 12); r.forEach((c, i) => pos.set(c.name, { x: W * (i + .5) / r.length, y, w: bw, h })); y += h + 34; }
+  const fit = (s, w) => { const n = Math.floor((w - 8) / 7.3); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+  $('tree').innerHTML = `<svg width="${W}" height="${y - 26}" viewBox="0 0 ${W} ${y - 26}" role="img" aria-label="${C.map(c => c.name + (c.bases.length ? ' child of ' + c.bases.join(' and ') : '')).join('; ')}"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9 z" style="fill:var(--muted);stroke:none"/></marker></defs>`
+    + C.flatMap(c => c.bases.map(b => { const p = pos.get(c.name), q = pos.get(b), dx = Math.max(-q.w / 3, Math.min(q.w / 3, (p.x - q.x) / 3)); return `<path d="M${p.x} ${p.y} L${q.x + dx} ${q.y + q.h + 2}" marker-end="url(#ah)"/>`; })).join('')
+    + C.map(c => { const p = pos.get(c.name); return `<g class="${st(c.name)}"><rect x="${p.x - p.w / 2}" y="${p.y}" width="${p.w}" height="${p.h}" rx="7"/><text x="${p.x}" y="${p.y + 18}">${esc(c.name)}</text>${([...c.ms.keys()].map(m => m + '()').concat(c.ms.size ? [] : [c.name === 'object' ? 'built-in class' : 'no methods here'])).map((m, i) => `<text class="m" x="${p.x}" y="${p.y + 35 + 15 * i}">${esc(fit(m, p.w))}</text>`).join('')}</g>`; }).join('') + '</svg>';
+  $('py').textContent = `>>> ${f.call}\n${f.end ? f.bad ? 'Traceback (most recent call last):\n  ...\n' + f.bad : f.v : '?'}\n>>> [c.__name__ for c in ${f.cls}.__mro__]\n${list(f.mro)}`;
+}
+$('ex').innerHTML = EX.map(x => `<option>${esc(x[0])}</option>`).join('');
+function reset() { const x = EX[$('ex').selectedIndex]; $('src').value = x[1]; $('call').value = x[2]; begin(); }
+$('ex').onchange = reset; $('bStart').onclick = () => { if (begin()) toStage(); };
+$('call').addEventListener('keydown', e => { if (e.key === 'Enter') $('bStart').click(); });
+reset();
+
+window.selfTest = async () => {
+  const run = (s, c) => { $('src').value = s; $('call').value = c; if (!begin()) return $('err').textContent; while (at < frames.length - 1) $('bStep').click(); return $('py').textContent.split('\n').slice(1, -2).at(-1); }, visited = () => frames.filter(f => f.no.length || f.yes).map(f => f.yes || f.no.at(-1)).join();
+  same(run(ROLE, 'Assistant().role()'), "'student'", 'role() of the notes'); same($('py').textContent.split('\n').at(-1), "['Assistant', 'Student', 'Teacher', 'Person', 'object']", 'MRO of the notes');
+  same(run(ROLE.replace('    def role(self): return "student"', '    pass'), 'Assistant().role()'), "'teacher'", 'callout'); same(visited(), 'Assistant,Student,Teacher,Teacher', 'callout: order of the search');
+  same(run(ROLE.replace('(Student, Teacher)', '(Teacher, Student)'), 'Assistant().role()'), "'teacher'", 'parents swapped');
+  same(run(PEOPLE, 'Student().contact()'), "'Sita: 9841000001'", 'inherited'); same(visited(), 'Student,Person,Person', 'contact() is found in Person');
+  same(run(PEOPLE, 'Student().introduce()'), "'I am Sita, roll 12'", 'super()'); same(run(PEOPLE, 'Teacher().introduce()'), "'Namaste, I teach here'", 'override');
+  same(run(PEOPLE, 'Teacher().roll()'), "AttributeError: 'Teacher' object has no attribute 'roll'", 'not found');
+  same(run(EX[4][1], EX[4][2]), "'assistant, student, teacher, person'", 'super() follows the MRO');
+  same(/consistent method resolution order/.test(run('class A: pass\nclass B(A): pass\nclass C(A, B): pass', 'C().x()')), true, 'impossible order'); same(/NameError: name 'B'/.test(run('class A(B): pass', 'A().x()')), true, 'parent not defined');
+  same(/no class Cow/.test(run(PEOPLE, 'Cow().x()')), true, 'unknown class'); same(/needs an indented line/.test(run('class A:', 'A().x()')), true, 'empty class'); same(/without end|too long/.test(run('class A:\n    def x(self): return self.x()', 'A().x()')), true, 'endless');
+  run('class A:\n    def x(self): return "<img src=q>"', 'A().x()'); same(document.querySelector('main img'), null, 'markup stays text');
+  $('ex').selectedIndex = 0; reset();
+};
+}
+</script>
+</body>
+</html>

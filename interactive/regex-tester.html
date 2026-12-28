@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regex tester, step by step</title>
+<meta name="description" content="Type a pattern and a text, choose a function of the re module, and see every match, the groups and the exact Python result. Step through the search to watch greedy and lazy quantifiers take and give back characters.">
+<meta name="topic" content="8.3">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddbd5;
+  --accent: #2f6fdb; --accent-soft: #e3ecfb; --ok: #1f8a4c; --ok-soft: #e1f3e8;
+  --bad: #c8372d; --bad-soft: #fbe4e2; --warn: #96610f; --warn-soft: #fbf0dc;
+  --code-bg: #f1f0ec; --hl: #fff3b0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1e1e21; --ink: #ececee; --muted: #9a9aa2; --line: #333338;
+    --accent: #6ea0ff; --accent-soft: #1f2c45; --ok: #4cc584; --ok-soft: #18321f;
+    --bad: #ff6b60; --bad-soft: #3a1d1b; --warn: #e3a94a; --warn-soft: #3a2d15;
+    --code-bg: #18181b; --hl: #4a4220; --on-accent: #10131a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 16px 2px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 32px;
+  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.stage { order: -1; }
+@media (min-width: 900px) {
+  main { grid-template-columns: 270px minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  .ctl { grid-row: 1 / span 2; }
+  .stage { order: 0; grid-column: 2 / span 2; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+.panel h2:not(:first-child) { margin-top: 16px; }
+label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0; }
+.field { margin-bottom: 10px; }
+.row { display: flex; gap: 8px; margin-bottom: 10px; }
+.row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button[aria-disabled=true] { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.wide { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 8px 0 0; min-height: 0; }
+.err:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bar button { min-width: 74px; }
+.bar select { width: auto; }
+.bar .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+.msg { min-height: 66px; width: 100%; padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--accent-soft); font-size: 15px; }
+.msg.ok { background: var(--ok-soft); }
+.msg.bad { background: var(--bad-soft); }
+.msg.warn { background: var(--warn-soft); }
+@media (max-width: 899px) { .msg { min-height: 94px; } .bar button { flex: 1; } .bar button, .bar select { min-height: 42px; } }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+code { font: .93em ui-monospace, monospace; }
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 13px/1.5 ui-monospace, monospace; margin: 0; }
+.state dt { color: var(--muted); }
+.state dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 8px; padding: 8px 0; margin: 0; overflow-x: auto;
+  font: 13px/1.55 ui-monospace, monospace; }
+pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+pre div { padding: 0 12px 0 9px; white-space: pre; border-left: 3px solid transparent; }
+pre div.on { background: var(--hl); border-left-color: var(--warn); }
+.log { font: 13px/1.5 ui-monospace, monospace; margin: 0; padding-left: 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+textarea { font: 13px/1.5 ui-monospace, monospace; resize: vertical; white-space: pre; }
+.two { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.two > div { min-width: 0; }
+.stage h2:not(:first-child) { margin-top: 14px; }
+.out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 36px; padding: 8px 12px; }
+@media (max-width: 899px) { .stick { position: sticky; top: 0; z-index: 3; background: var(--panel); margin: -14px -14px 8px; padding: 10px 14px 1px; border-radius: 12px; } .stick .msg { max-height: 130px; overflow-y: auto; } }
+.err, .msg, .hint { overflow-wrap: anywhere; }
+@media (min-width: 900px) { .below { grid-column: 2 / -1; } }
+@media (max-width: 899px) { .near { order: -1; } }
+code, .msg b { white-space: pre-wrap; }
+.pat { font: 600 19px/1.7 ui-monospace, monospace; background: var(--code-bg); border-radius: 8px; padding: 6px 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.pat mark { background: var(--hl); color: inherit; border-radius: 4px; box-shadow: 0 2px 0 var(--warn); padding: 2px 0; }
+.txt { display: flex; flex-wrap: wrap; gap: 4px 1px; margin: 4px 0 2px; }
+.txt span { min-width: 17px; text-align: center; font: 600 15px/25px ui-monospace, monospace; border: 1.5px solid var(--line); border-radius: 4px; position: relative; padding: 0 2px; }
+.txt span u { display: block; text-decoration: none; font: 11px/13px ui-monospace, monospace; color: var(--muted); height: 13px; }
+.txt span.m { background: var(--ok-soft); border-color: var(--ok); } .txt span.m2 { background: var(--ok-soft); border: 1.5px dashed var(--ok); }
+.txt span.try { background: var(--accent-soft); border-color: var(--accent); }
+.txt span.at { outline: 2.5px solid var(--warn); z-index: 1; } .txt span.no { outline: 2.5px solid var(--bad); background: var(--bad-soft); z-index: 1; }
+.stage .out { font-size: 14px; margin-bottom: 10px; }
+#parts td { vertical-align: top; font-size: 13.5px; overflow-wrap: anywhere; } #parts td:first-child { font: 600 14px/1.5 ui-monospace, monospace; width: 38%; white-space: pre-wrap; }
+.ctl input[type=text], .ctl textarea { font-family: ui-monospace, monospace; }
+#txt { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Regex tester, step by step</h1>
+  <p>See what a pattern finds, and how Python gets there.</p>
+</header>
+
+<main>
+  <section class="panel ctl" aria-label="Controls">
+    <h2>Pattern and text</h2>
+    <div class="field"><label for="ex">Example from the notes</label><select id="ex"></select></div>
+    <div class="field"><label for="fn">Function</label><select id="fn"><option value="findall">re.findall(): every match</option><option value="search">re.search(): first match anywhere</option><option value="match">re.match(): at the start only</option><option value="fullmatch">re.fullmatch(): the whole text</option><option value="split">re.split(): cut at every match</option><option value="sub">re.sub(): replace every match</option></select></div>
+    <div class="field"><label for="pat">Pattern, without <code>r"…"</code></label><input id="pat" type="text" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="field" id="repBox"><label for="rep">Replacement, without <code>r"…"</code></label><input id="rep" type="text" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="field"><label for="txt">Text</label><textarea id="txt" rows="3" maxlength="200" style="width:100%" autocapitalize="off" spellcheck="false"></textarea></div>
+    <p class="err" id="err" role="alert"></p>
+    <p class="hint">This page knows: ordinary characters, <code>. ^ $ | [ ] ( ) (?: )</code>, the quantifiers <code>? * + {n} {n,m}</code> with a lazy <code>?</code>, and <code>\d \D \w \W \s \S \b \B \n \t</code>. No flags, no other groups with <code>(?</code>, and no <code>\1</code> inside the pattern.</p>
+  </section>
+
+  <section class="panel stage" aria-label="Matches and search">
+    <div class="stick"><div class="bar">
+      <button id="bBack">Back</button><button id="bStep" class="primary">Step</button><button id="bPlay">Play</button>
+      <button id="bEnd">End</button><button id="bReset">Reset</button>
+      <select id="speed" aria-label="Speed"><option value="2000">Slow</option><option value="900" selected>Normal</option><option value="250">Fast</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div></div>
+    <div class="pat" id="pv" aria-label="Pattern"></div>
+    <h2>Text (the small numbers are indexes)</h2>
+    <div class="txt" id="cells"></div>
+    <p class="legend" id="legend">Green boxes: matches. Blue: the part that fits so far. Thick border: the character being tested now.</p>
+    <h2>Result in Python</h2>
+    <pre class="out" id="py" tabindex="0"></pre>
+  </section>
+  <section class="panel below" aria-label="Reading the pattern"><h2>Reading the pattern from left to right</h2><table id="parts"></table></section>
+</main>
+
+<script>
+{ // block scope: short global names clash with the browser's own
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const num = n => String(n).replace('-', '−');
+
+// Every run is worked out first as a list of frames; the buttons only move along it.
+let frames = [], at = 0, timer = 0;
+function show() {
+  const f = frames[at];
+  $('msg').className = 'msg ' + (f.kind || ''); $('msg').innerHTML = f.msg;
+  $('count').textContent = `step ${at} of ${frames.length - 1}`;
+  $('bBack').setAttribute('aria-disabled', at === 0);
+  $('bStep').setAttribute('aria-disabled', at === frames.length - 1);
+  $('bEnd').setAttribute('aria-disabled', at === frames.length - 1);
+  if (f.code) $('code').innerHTML = '<code>' + f.code.map((l, i) =>
+    `<div${i === f.line ? ' class="on" aria-current="step"' : ''}>${esc(l) || ' '}</div>`).join('') + '</code>';
+  draw(f);
+}
+function stop() { clearInterval(timer); timer = 0; $('bPlay').textContent = 'Play'; }
+function go(i) { at = Math.max(0, Math.min(frames.length - 1, i)); show(); if (timer && at === frames.length - 1) stop(); }
+function load(fs) { stop(); frames = fs; go(0); }
+function play() {
+  if (timer) return stop();
+  if (at === frames.length - 1) go(0);
+  $('bPlay').textContent = 'Pause';
+  timer = setInterval(() => go(at + 1), +$('speed').value);
+}
+function toStage() { if (innerWidth < 900) document.querySelector('.stage').scrollIntoView({ block: 'start' }); }
+$('bBack').onclick = () => { stop(); go(at - 1); };
+$('bStep').onclick = () => { stop(); go(at + 1); };
+$('bEnd').onclick = () => { stop(); go(frames.length - 1); };
+$('bPlay').onclick = play;
+$('bReset').onclick = () => { stop(); reset(); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; if (frames.length) draw(frames[at]); } });
+const same = (got, want, what) => { if (String(got) !== String(want)) throw new Error(`${what}: got ${got}, want ${want}`); };
+// ---- regular expressions: the parts taught in Unit 8, matched the way Python does it (backtracking) ----
+class Limit extends Error {}                                   // not supported by this page
+class PyErr extends Error { constructor(m, at) { super(at === undefined ? m : `${m} at position ${at}`); } }   // re.error / PatternError
+const isWord = c => /^[\p{L}\p{N}_]$/u.test(c), isDigit = c => /^\p{Nd}$/u.test(c), isSpace = c => /^[\s\x1c-\x1f\x85]$/.test(c) && c !== '﻿';
+const SHORT = { d: isDigit, D: c => !isDigit(c), w: isWord, W: c => !isWord(c), s: isSpace, S: c => !isSpace(c) };
+function parseRegex(src) {
+  const p = [...src]; let i = 0, groups = 0; const open = [];
+  const isAscii = c => /^[A-Za-z0-9]$/.test(c);
+  function esc1(inSet) {   // after a backslash
+    const at = i; i++; if (i >= p.length) throw new PyErr('bad escape (end of pattern)', at);
+    const c = p[i++];
+    if (SHORT[c]) return { t: 'set', f: SHORT[c], s: at, e: i, short: c };
+    if (c === 'n' || c === 't') return { t: 'ch', c: c === 'n' ? '\n' : '\t', s: at, e: i };
+    if (!inSet && (c === 'b' || c === 'B')) return { t: 'pos', k: c, s: at, e: i };
+    if (/[0-9]/.test(c)) throw new Limit(`This page does not support \\${c} inside a pattern. It works in the replacement of sub().`);
+    if ('abfrvxuUNAZzB'.includes(c) && !(inSet && 'AZzB'.includes(c))) throw new Limit(`This page does not support \\${c}${inSet ? ' inside [ ]' : ''}.`);
+    if (isAscii(c)) throw new PyErr(`bad escape \\${c}`, at);
+    return { t: 'ch', c, s: at, e: i, esc: true };
+  }
+  function set() {
+    const at = i++; let neg = false; if (p[i] === '^') { neg = true; i++; } const items = []; let first = true;
+    for (;; first = false) {
+      if (i >= p.length) throw new PyErr('unterminated character set', at);
+      if (p[i] === ']' && !first) { i++; break; }
+      const s0 = i, a = p[i] === '\\' ? esc1(true) : { t: 'ch', c: p[i++] };
+      if (p[i] === '-' && p[i + 1] !== ']') {
+        if (i + 1 >= p.length) throw new PyErr('unterminated character set', at);
+        i++; const b = p[i] === '\\' ? esc1(true) : { t: 'ch', c: p[i++] };
+        if (a.t !== 'ch' || b.t !== 'ch' || b.c.codePointAt(0) < a.c.codePointAt(0)) throw new PyErr(`bad character range ${p.slice(s0, i).join('')}`, s0);
+        items.push({ t: 'range', a: a.c, b: b.c });
+      } else items.push(a);
+    }
+    const hit = c => items.some(x => x.t === 'ch' ? x.c === c : x.t === 'range' ? c.codePointAt(0) >= x.a.codePointAt(0) && c.codePointAt(0) <= x.b.codePointAt(0) : x.f(c));
+    return { t: 'set', f: c => hit(c) !== neg, s: at, e: i, neg, items, set: true };
+  }
+  function alt() { // a|b|c
+    const s = i, xs = [seq()]; while (p[i] === '|') { i++; xs.push(seq()); } return xs.length === 1 ? xs[0] : { t: 'alt', xs, s, e: i };
+  }
+  function seq() {
+    const s = i, xs = [];
+    while (i < p.length && p[i] !== '|' && p[i] !== ')') {
+      const at = i, c = p[i]; let q = null;
+      if (c === '*' || c === '+' || c === '?') { q = [c === '+' ? 1 : 0, c === '?' ? 1 : Infinity]; i++; }
+      else if (c === '{') { const m = /^\{(\d*)(,?)(\d*)\}/.exec(p.slice(i, i + 24).join('')); if (m && m[0] !== '{}' ) { const lo = m[1] ? +m[1] : 0, hi = m[2] ? (m[3] ? +m[3] : Infinity) : +m[1]; if (hi < lo) throw new PyErr('min repeat greater than max repeat', i + 1); if (lo > 1000 || (hi !== Infinity && hi > 1000)) throw new Limit('This page repeats at most 1000 times.'); q = [lo, hi]; i += m[0].length; } }
+      if (q) {
+        if (p[i] === '\\' && i === p.length - 1) throw new PyErr('bad escape (end of pattern)', i);
+        const x = xs.at(-1); if (!x || x.t === 'pos') throw new PyErr('nothing to repeat', at); if (x.t === 'rep') throw new PyErr('multiple repeat', at);
+        let lazy = false; if (p[i] === '?') { lazy = true; i++; } else if (p[i] === '+') throw new Limit('This page does not support a + straight after another quantifier.');
+        xs.pop(); xs.push({ t: 'rep', x, lo: q[0], hi: q[1], lazy, s: x.s, e: i, qs: at, sign: p.slice(at, i).join('') }); continue;
+      }
+      if (c === '\\') xs.push(esc1(false));
+      else if (c === '[') xs.push(set());
+      else if (c === '.') { i++; xs.push({ t: 'set', f: c => c !== '\n', s: at, e: i, dot: true }); }
+      else if (c === '^' || c === '$') { i++; xs.push({ t: 'pos', k: c, s: at, e: i }); }
+      else if (c === '(') {
+        i++; let n = 0; if (p[i] === '?') { if (p[i + 1] !== ':') throw new Limit('This page knows only ( ) and (?: ), not other groups that start with (?.'); i += 2; } else n = ++groups;
+        const x = alt(); if (p[i] !== ')') throw new PyErr('missing ), unterminated subpattern', at); i++; xs.push({ t: 'grp', n, x, s: at, e: i });
+      } else { i++; xs.push({ t: 'ch', c, s: at, e: i }); }
+    }
+    return { t: 'seq', xs, s, e: i };
+  }
+  const root = alt(); if (i < p.length) throw new PyErr('unbalanced parenthesis', i);
+  return { root, groups, p };
+}
+class Regex {
+  constructor(src) { Object.assign(this, parseRegex(src)); this.log = null; this.work = 0; }
+  note(o) { if (this.log && this.log.length < 400) this.log.push({ start: this.start, ...o }); else if (this.log) this.cut = true; }
+  one(n, i) { return i < this.text.length && (n.t === 'ch' ? this.text[i] === n.c : n.f(this.text[i])); }
+  atPos(n, i) {
+    const t = this.text, w = j => j >= 0 && j < t.length && isWord(t[j]);
+    return n.k === '^' ? i === 0 : n.k === '$' ? i === t.length || (i === t.length - 1 && t[i] === '\n') : t.length ? (w(i - 1) !== w(i)) === (n.k === 'b') : false;
+  }
+  // try node n at index i; k goes on with the rest of the pattern
+  m(n, i, k) {
+    if (++this.work > 60000) throw new Limit('This pattern needs too many tries on this text. The page stops here; Python would go on, perhaps for a very long time.');
+    switch (n.t) {
+      case 'ch': case 'set': { const ok = this.one(n, i); this.note({ n, i, ok }); return ok && k(i + 1); }
+      case 'pos': { const ok = this.atPos(n, i); this.note({ n, i, ok, zero: true }); return ok && k(i); }
+      case 'seq': { const go = (j, at) => j === n.xs.length ? k(at) : this.m(n.xs[j], at, e => go(j + 1, e)); return go(0, i); }
+      case 'alt': { const keep = [...this.g]; for (const [j, x] of n.xs.entries()) { this.note({ n: x, i, choice: j }); if (this.m(x, i, k)) return true; this.g = [...keep]; } return false; }
+      case 'grp': { if (!n.n) return this.m(n.x, i, k); const old = this.g[n.n], r = this.m(n.x, i, e => { const o2 = this.g[n.n]; this.g[n.n] = [i, e]; if (k(e)) return true; this.g[n.n] = o2; return false; }); if (!r) this.g[n.n] = old; return r; }
+      case 'rep': return n.x.t === 'ch' || n.x.t === 'set' ? this.simple(n, i, k) : this.group(n, i, k);
+    }
+  }
+  simple(n, i, k) { // a quantifier after one character or class
+    let c = 0;
+    if (n.lazy) {
+      while (c < n.lo) { if (!this.one(n.x, i + c)) { this.note({ n, i: i + c, ok: false, few: c }); return false; } c++; }
+      this.note({ n, i, take: c, j: i + c });
+      for (;;) { if (k(i + c)) return true; if (c >= n.hi || !this.one(n.x, i + c)) { this.note({ n, i: i + c, ok: false, stuck: true }); return false; } c++; this.note({ n, i, more: c, j: i + c }); if (++this.work > 60000) this.m({ t: 'seq', xs: [] }, 0, () => true); }
+    }
+    while (c < n.hi && this.one(n.x, i + c)) c++;
+    if (c < n.lo) { this.note({ n, i: i + c, ok: false, few: c }); return false; }
+    this.note({ n, i, take: c, j: i + c });
+    for (;;) { if (k(i + c)) return true; if (c <= n.lo) { if (c) this.note({ n, i: i + c, ok: false, stuck: true }); return false; } c--; this.note({ n, i, back: c, j: i + c }); if (++this.work > 60000) this.m({ t: 'seq', xs: [] }, 0, () => true); }
+  }
+  group(n, i, k) {  // a quantifier after a group: the same rules as Python's engine, also for empty matches
+    let last = null;
+    const body = (c, at) => this.m(n.x, at, e => until(c + 1, e));
+    const until = (c, at) => {
+      if (c < n.lo) return body(c, at);
+      const keep = [...this.g], l0 = last, more = () => { if (c >= n.hi || at === last) return false; last = at; if (body(c, at)) return true; last = l0; this.g = [...keep]; return false; };
+      if (n.lazy) { if (k(at)) return true; this.g = [...keep]; return more(); }
+      if (more()) return true; return k(at);
+    };
+    return until(0, i);
+  }
+  at(text, start, full, notEmptyAt) { // a match that starts exactly at start, or null
+    this.text = text; this.start = start; this.g = Array(this.groups + 1).fill(null); let end = -1;
+    const ok = this.m(this.root, start, e => { if (full && e !== text.length) { this.note({ full: true, i: e }); return false; } if (e === notEmptyAt) return false; end = e; return true; });
+    return ok ? { s: start, e: end, g: this.g.slice(1) } : null;
+  }
+  search(text, from = 0, notEmptyAt = -1) { for (let s = from; s <= text.length; s++) { this.start = s; this.note({ begin: true, i: s }); const m = this.at(text, s, false, notEmptyAt); if (m) { this.note({ found: m, i: m.e }); return m; } } return null; }
+  all(text, max = Infinity) { const out = []; let p = 0, ne = -1; while (out.length < max) { const m = this.search(text, p, ne); if (!m) break; out.push(m); p = m.e; ne = m.e === m.s ? m.e : -1; } return out; }
+}
+// the replacement of sub(): \1 to \9, \n, \t and \\
+function template(rep, groups) {
+  const p = [...rep], out = []; for (let i = 0; i < p.length; i++) {
+    if (p[i] !== '\\') { out.push(p[i]); continue; } const c = p[i + 1]; if (c === undefined) throw new PyErr('bad escape (end of pattern)', i);
+    if (/[1-9]/.test(c)) { if (/[0-9]/.test(p[i + 2] ?? '')) throw new Limit('This page supports \\1 to \\9, without another digit after it.'); if (+c > groups) throw new PyErr(`invalid group reference ${c}`, i + 1); out.push(+c); }
+    else if (c === '\\') out.push('\\'); else if (c === 'n') out.push('\n'); else if (c === 't') out.push('\t'); else if (/[0gabfrv]/.test(c)) throw new Limit(`This page does not support \\${c} in the replacement.`);
+    else if (/[A-Za-z]/.test(c)) throw new PyErr(`bad escape \\${c}`, i); else out.push('\\', c); i++;
+  } return out;
+}
+// returns { v: the value Python gives, ms: the matches }
+function runRegex(fn, pattern, text, rep = '', log = null) {
+  const r = new Regex(pattern), t = [...text], cut = (a, b) => t.slice(a, b).join(''), grp = g => g ? cut(...g) : null; let v, ms; const tp = fn === 'sub' ? template(rep, r.groups) : null; r.log = log;
+  if (fn === 'match' || fn === 'fullmatch') { r.start = 0; r.note({ begin: true, i: 0 }); const m = r.at(t, 0, fn === 'fullmatch', -1); if (m) r.note({ found: m, i: m.e }); ms = m ? [m] : []; } else if (fn === 'search') { const m = r.search(t); ms = m ? [m] : []; } else ms = r.all(t);
+  if (fn === 'findall') v = ms.map(m => r.groups === 0 ? cut(m.s, m.e) : r.groups === 1 ? grp(m.g[0]) ?? '' : { tuple: m.g.map(g => grp(g) ?? '') });
+  else if (fn === 'split') { v = []; let p = 0; for (const m of ms) { v.push(cut(p, m.s), ...m.g.map(grp)); p = m.e; } v.push(cut(p)); }
+  else if (fn === 'sub') { v = ''; let p = 0; for (const m of ms) { v += cut(p, m.s) + tp.map(x => isStr(x) ? x : grp(m.g[x - 1]) ?? '').join(''); p = m.e; } v += cut(p); }
+  else v = ms[0] ? { match: cut(ms[0].s, ms[0].e), span: [ms[0].s, ms[0].e], groups: ms[0].g.map(grp) } : null;
+  return { v, ms, r, cut: r.cut };
+}
+const isStr = v => typeof v === 'string';
+const code = s => `<code>${esc(s)}</code>`;
+const srepr = s => { if (s === null) return 'None'; const q = s.includes("'") && !s.includes('"') ? '"' : "'"; return q + [...s].map(c => c === q || c === '\\' ? '\\' + c : c === '\n' ? '\\n' : c === '\t' ? '\\t' : c).join('') + q; };
+const raw = s => { const q = s.includes('"') ? "'" : '"'; return s.includes(q) || /\\$/.test(s) || /\n/.test(s) ? srepr(s) : `r${q}${s}${q}`; };
+const tup = x => `(${x.map(srepr).join(', ')}${x.length === 1 ? ',' : ''})`, show1 = v => isStr(v) || v === null ? srepr(v) : tup(v.tuple);
+const vis = c => c === ' ' ? 'a space' : c === '\n' ? 'a newline' : c === '\t' ? 'a tab' : code(c);
+const LINE = 'Ram: 78, Sita: 85, Gita: 91', QUOTE = 'Order "momo" and "tea" now';
+const EX = [['Greedy: ".*" (8.3)', 'findall', '".*"', QUOTE], ['Lazy: ".*?" (8.3)', 'findall', '".*?"', QUOTE], ['Not a quote: "[^"]*" (8.3)', 'findall', '"[^"]*"', QUOTE], ['Mobile number (mobile.py, 8.3)', 'fullmatch', '(\\+977-?)?9[78]\\d{8}', '+977-9800000001'],
+  ['Split an order (8.1)', 'split', '\\s*[,;]\\s*', 'momo, tea;chowmein ,  lassi'], ['12.50 also fits 12x50 (8.2)', 'fullmatch', '12.50', '12x50'], ['Date shape (8.2)', 'fullmatch', '\\d\\d\\d\\d-\\d\\d-\\d\\d', '2026-12-15'], ['Email (8.2)', 'fullmatch', '[\\w.+-]+@[\\w.-]+\\.\\w+', 'sita.rai@college.edu.np'],
+  ['match() with two groups (8.4)', 'match', '(\\w+): (\\d+)', LINE], ['findall(): no group (8.4)', 'findall', '\\w+: \\d+', LINE], ['findall(): one group (8.4)', 'findall', '\\w+: (\\d+)', LINE], ['findall(): two groups (8.4)', 'findall', '(\\w+): (\\d+)', LINE], ['Groups change findall() (8.4)', 'findall', '(98|97)\\d{8}', 'Call 9841000002'],
+  ['Whole word tea (8.5)', 'sub', '\\btea\\b', 'The teacher likes tea', 'coffee'], ['Hide phone numbers (notice.py, 8.5)', 'sub', '\\b(9[78])\\d{6}(\\d{2})\\b', 'Call Sita 9841000002 or Ram 9800000001 by 2026-12-30.', '\\1******\\2'], ['search() finds the amount (8.6)', 'search', 'Rs (\\d+)', 'Dear sir, I paid Rs 4500 today.']];
+
+// ---- the pattern in words ----
+const WORD = { d: 'one digit', D: 'one character that is not a digit', w: 'one letter, digit or _', W: 'one character that is not a letter, digit or _', s: 'one whitespace character', S: 'one character that is not whitespace' }, PL = { '^': 'position: the start of the text', $: 'position: the end of the text (or just before a newline at the end)', b: 'position: a word boundary', B: 'position: not a word boundary' };
+function words(n, P) {
+  if (n.t === 'ch') return n.esc ? `a real ${vis(n.c)}` : (/\s/.test(n.c) ? "" : "the character ") + vis(n.c);
+  if (n.t === 'pos') return PL[n.k];
+  if (n.t === 'set') return n.dot ? 'any one character except a newline' : n.short ? WORD[n.short] : `one character ${n.neg ? 'that is <b>not</b> ' : ''}from: ${n.items.map(x => x.t === 'range' ? `${esc(x.a)} to ${esc(x.b)}` : x.t === "ch" ? vis(x.c) : WORD[x.short].replace(/^one /, 'any ')).join(', ')}`;
+  if (n.t === 'rep') { const t = n.lo === 0 && n.hi === 1 ? 'optional (0 or 1 time)' : n.hi === Infinity ? `${n.lo} or more times` : n.lo === n.hi ? `exactly ${n.lo} time${n.lo === 1 ? '' : 's'}` : `${n.lo} to ${n.hi} times`; return `${words(n.x, P)}; ${t}${n.lo === n.hi ? '' : n.lazy ? ', <b>lazy</b>: as few as possible' : ', as many as possible'}`; }
+  if (n.t === 'grp') return `${n.n ? `<b>group ${n.n}</b>` : 'a group that is not captured'}: ${words(n.x, P)}`;
+  if (n.t === 'alt') return n.xs.map(x => words(x, P) || 'nothing').join(' <b>or</b> ');
+  return rows(n).map(r => r.w || words(r.n, P)).join(', then ') || 'nothing (it fits everywhere)';
+}
+function rows(seq) { // neighbouring ordinary characters are read as one word
+  const out = []; for (const x of seq.xs) { const l = out.at(-1); if (x.t === 'ch' && l?.lit) { l.lit += x.c; l.e = x.e; l.w = `the text ${code(l.lit)}`; } else out.push(x.t === 'ch' && !x.esc && x.c !== ' ' ? { n: x, lit: x.c, s: x.s, e: x.e } : { n: x, s: x.s, e: x.e }); } return out;
+}
+// ---- one sentence for each event of the matcher ----
+function tell(e, r, t, first) {
+  const src = n => code(r.p.slice(n.s, n.e).join('')), cut = (a, b) => code(srepr(t.slice(a, b).join(''))), q = e.n, ch = e.i < t.length ? `${vis(t[e.i])} (index ${e.i})` : 'the end of the text';
+  if (e.begin) return [first ? `Start at index ${e.i}.` : `Try again with the start moved to index <b>${e.i}</b>.`, ''];
+  if (e.full) return [`The whole pattern fits, but the text goes on at index ${e.i}. ${code('fullmatch()')} needs the <b>whole</b> text, so look for another way.`, 'warn'];
+  if (e.found) return [e.found.s === e.found.e ? `<b>Match</b>: an empty piece at index ${e.found.s}.` : `<b>Match</b>: ${cut(e.found.s, e.found.e)}, from index ${e.found.s} up to (not including) ${e.found.e}.`, 'ok'];
+  if (e.choice !== undefined) return [`The bar ${code('|')}: try choice ${e.choice + 1}, ${q.s === q.e ? 'the empty one' : src(q)}.`, ''];
+  if (e.take !== undefined) return [q.lazy ? `${src(q)} is <b>lazy</b>: it takes as little as it can, ${e.take} character${e.take === 1 ? '' : 's'}.` : e.take ? `${src(q)} takes as much as it can: <b>${e.take}</b> character${e.take === 1 ? '' : 's'}, ${cut(e.i, e.j)}.` : `${src(q)} finds nothing to take here. 0 times is allowed.`, 'ok'];
+  if (e.back !== undefined) return [`The next part did not fit. ${src(q)} <b>gives back</b> one character and keeps ${e.back}${e.back ? `: ${cut(e.i, e.j)}` : ''}.`, 'warn'];
+  if (e.more !== undefined) return [`The next part did not fit. The lazy ${src(q)} takes <b>one more</b>, now ${e.more}: ${cut(e.i, e.j)}.`, 'warn'];
+  if (e.stuck) return [q.lazy ? `${src(q)} cannot take ${ch}. This way fails.` : `${src(q)} cannot give back any more. This way fails.`, 'bad'];
+  if (e.few !== undefined) return [`${src(q)} needs at least ${q.lo} character${q.lo === 1 ? '' : 's'}, but ${e.few ? 'only ' + e.few + ' fit' + (e.few === 1 ? 's' : '') : `${ch} does not fit`}.`, 'bad'];
+  if (e.zero) return [`${src(q)}: ${e.ok ? 'yes, index ' + e.i + ' is the right position. It takes no character.' : 'index ' + e.i + ' is not the right position.'}`, e.ok ? 'ok' : 'bad'];
+  return [`${src(q)} ${e.ok ? 'fits' : 'does not fit'} ${ch}.`, e.ok ? 'ok' : 'bad'];
+}
+function pyText(fn, p, t, rep, R) {
+  const call = `re.${fn}(${raw(p)}, ${fn === 'sub' ? raw(rep) + ', ' : ''}${srepr(t)})`, v = R.v; let s = `>>> ${call}\n`;
+  if (fn === 'sub') return s + srepr(v); if (fn === 'findall' || fn === 'split') return s + '[' + v.map(show1).join(', ') + ']';
+  if (v === null) return `>>> print(${call})\nNone`;
+  return `>>> m = ${call}\n>>> m.group()\n${srepr(v.match)}\n>>> m.span()\n(${v.span.join(', ')})` + (v.groups.length ? `\n>>> m.groups()\n${tup(v.groups)}` : '');
+}
+function begin() {
+  const fn = $('fn').value, p = $('pat').value, t = $('txt').value.replace(/\r/g, ''), rep = $('rep').value; $('err').textContent = ''; $('repBox').hidden = fn !== 'sub';
+  let R; const log = [];
+  try { R = runRegex(fn, p, t, rep, log); } catch (e) {
+    if (!(e instanceof Limit || e instanceof PyErr)) throw e; const real = e instanceof PyErr; $('err').textContent = real ? `Python gives re.error: ${e.message}` : e.message;
+    const hint = /nothing to repeat/.test(e.message) ? ' A quantifier needs a part just before it. "Anything" is <code>.*</code>.' : /missing \)|unbalanced/.test(e.message) ? ' Count the round brackets. A real bracket is <code>\\(</code> or <code>\\)</code>.' : /character set/.test(e.message) ? ' A <code>[</code> has no closing <code>]</code>.' : '';
+    load([{ msg: `<b>${esc(real ? e.message[0].toUpperCase() + e.message.slice(1) : e.message)}</b>${real ? '.' : ''}${hint}`, kind: 'bad', p, t: [...t], ms: [], py: real ? `re.error: ${e.message}` : '', root: null }]); return false;
+  }
+  const T = [...t], base = { p, t: T, root: R.r.root, r: R.r }, fs = [], py = pyText(fn, p, t, rep, R); let done = [], first = true;
+  const n = R.ms.length; fs.push({ ...base, ms: R.ms, all: true, py, msg: `${fn === 'match' || fn === 'fullmatch' || fn === 'search' ? (n ? 'The pattern fits.' : `<b>No match</b>: the result is ${code('None')}.`) : `<b>${n}</b> match${n === 1 ? '' : 'es'}.`} Press Step to see how Python searched.`, kind: n ? 'ok' : 'warn' });
+  for (const e of log) { const [msg, kind] = tell(e, R.r, T, first); first = false; if (e.found) done = [...done, e.found]; fs.push({ ...base, ms: done, e, msg, kind, py }); }
+  fs.push({ ...base, ms: R.ms, all: true, py, msg: `${R.r.cut ? 'The search was longer; the page shows its first 400 steps. ' : ''}Finished: ${n ? `${n} match${n === 1 ? '' : 'es'}` : 'no match'}.`, kind: n ? 'ok' : 'warn' }); load(fs); return true;
+}
+function draw(f) {
+  const e = f.e, P = [...f.p], mark = e?.n && e.choice === undefined ? [e.n.s, e.n.e] : e?.n ? [e.n.s, e.n.e] : null;
+  $('pv').innerHTML = mark && mark[0] < mark[1] ? esc(P.slice(0, mark[0]).join('')) + '<mark>' + esc(P.slice(...mark).join('')) + '</mark>' + esc(P.slice(mark[1]).join('')) : esc(f.p) || '<span class="hint">empty pattern</span>';
+  const here = e && !e.found ? (e.j ?? e.i) : -1, bad = e && e.ok === false && !e.zero, cls = i => { const k = f.ms.findIndex(m => i >= m.s && i < m.e); return [k >= 0 ? (k % 2 ? 'm2' : 'm') : e && !e.found && i >= e.start && i < here ? 'try' : '', e && !e.found && i === here && !e.begin ? (bad ? 'no' : e.ok !== undefined || e.back !== undefined || e.more !== undefined ? 'at' : '') : e?.begin && i === e.i ? 'at' : ''].join(' '); };
+  $('cells').innerHTML = f.t.map((c, i) => `<span class="${cls(i)}">${c === ' ' ? '␣' : c === '\n' ? '⏎' : esc(c)}<u>${i % 5 ? '' : i}</u></span>`).join('') || '<em class="hint">empty text</em>';
+  $('py').textContent = f.py;
+  const tr = f.root?.t === 'alt' ? f.root.xs.flatMap((x, i) => [...(i ? [['|', '<b>or</b>']] : []), [P.slice(x.s, x.e).join(''), words(x, P)]]) : f.root ? rows(f.root).map(x => [P.slice(x.s, x.e).join(''), x.w || words(x.n, P)]) : [];
+  $('parts').innerHTML = tr.map(([a, b]) => `<tr><td>${esc(a).replace(/ /g, '␣')}</td><td>${b}</td></tr>`).join('') || `<tr><td></td><td>${f.root ? 'An empty pattern fits everywhere.' : 'Correct the pattern first.'}</td></tr>`;
+}
+function reset() { const x = EX[$('ex').selectedIndex]; $('fn').value = x[1]; $('pat').value = x[2]; $('txt').value = x[3]; $('rep').value = x[4] ?? ''; begin(); }
+$('ex').innerHTML = EX.map(x => `<option>${esc(x[0])}</option>`).join(''); $('ex').onchange = reset; $('fn').onchange = begin;
+for (const id of ['pat', 'txt', 'rep']) $(id).oninput = begin;
+$('pat').addEventListener('keydown', e => { if (e.key === 'Enter' && begin()) toStage(); });
+reset();
+
+window.selfTest = async () => {
+  const run = (fn, p, t, rep = '') => { $('fn').value = fn; $('pat').value = p; $('txt').value = t; $('rep').value = rep; if (!begin()) return $('err').textContent; while (at < frames.length - 1) $('bStep').click(); return $('py').textContent.split('\n').slice(1).filter(l => !l.startsWith('>>>')).join(' '); };
+  // results printed in the notes, in the order of the list
+  const want = [`['"momo" and "tea"']`, `['"momo"', '"tea"']`, `['"momo"', '"tea"']`, "'+977-9800000001' (0, 15) ('+977-',)", "['momo', 'tea', 'chowmein', 'lassi']", "'12x50' (0, 5)", "'2026-12-15' (0, 10)", "'sita.rai@college.edu.np' (0, 23)", "'Ram: 78' (0, 7) ('Ram', '78')",
+    "['Ram: 78', 'Sita: 85', 'Gita: 91']", "['78', '85', '91']", "[('Ram', '78'), ('Sita', '85'), ('Gita', '91')]", "['98']", "'The teacher likes coffee'", "'Call Sita 98******02 or Ram 98******01 by 2026-12-30.'", "'Rs 4500' (17, 24) ('4500',)"];
+  EX.forEach((x, i) => same(run(x[1], x[2], x[3], x[4]), want[i], x[0]));
+  run('findall', '".*"', QUOTE); const ev = frames.map(f => f.e).filter(Boolean), tk = ev.find(e => e.take !== undefined); same(tk.take, 19, 'callout: .* takes 19'); same(ev.slice(ev.indexOf(tk), ev.findIndex(e => e.found)).filter(e => e.back !== undefined).length, 5, 'callout: and gives back 5');
+  for (const [fn, p, t, w, rep] of [['fullmatch', '12\\.50', '12x50', 'None'], ['fullmatch', 'cash|card', 'cards', 'None'], ['fullmatch', '[\\w.+-]+@[\\w.-]+\\.\\w+', 'sita.rai@college', 'None'], ['fullmatch', '(\\+977-?)?9[78]\\d{8}', '984100000', 'None'], ['split', '([+-])', '500+20-35', "['500', '+', '20', '-', '35']"], ['split', ',', 'momo,tea,', "['momo', 'tea', '']"], ['split', '[, ]', 'a, b', "['a', '', 'b']"],
+    ['findall', '(?:98|97)\\d{8}', 'Call 9841000002', "['9841000002']"], ['match', '\\d+', 'Ram: 78', 'None'], ['sub', '(\\d{4})-(\\d{2})-(\\d{2})', 'by 2026-12-30', "'by 30/12/2026'", '\\3/\\2/\\1'], ['sub', '\\s+', 'Dear   sir,  hello', "'Dear sir, hello'", ' '], ['findall', 'x*', 'ab', "['', '', '']"], ['fullmatch', '\\d{1, 2}', '5', 'None'], ['search', '(a*)*', 'aa', "'aa' (0, 2) ('',)"], ['findall', 'q', '', '[]']]) same(run(fn, p, t, rep), w, `${fn} ${p}`);
+  same(run('findall', '*.txt', 'a.txt'), 'Python gives re.error: nothing to repeat at position 0', 'star first'); same(run('findall', '(a', 'a'), 'Python gives re.error: missing ), unterminated subpattern at position 0', 'open bracket'); same(run('sub', 'a', 'a', '\\1'), 'Python gives re.error: invalid group reference 1 at position 1', 'no group 1');
+  same(/knows only/.test(run('findall', '(?=a)', 'a')), true, 'lookahead refused'); same(/too many tries/.test(run('fullmatch', '(a+)+b', 'a'.repeat(40))), true, 'endless backtracking is stopped');
+  run('findall', '<b>', '<b>x</b>'); same(document.querySelector('#cells b, #pv b'), null, 'markup stays text');
+  $('ex').selectedIndex = 0; reset();
+};
+}
+</script>
+</body>
+</html>
