@@ -1,0 +1,1427 @@
+{
+ "unit": 3,
+ "notes": "Unit 3: Exception Handling and File Handling. Five sessions of 60 minutes; run all five in the lab if possible (at least Sessions 3 and 4). Hardest ideas: after an exception Python does not go back; a parent clause catches its children; with cleans up but does not handle the error. Try the locked file and the Nepali text on a Windows lab PC before Session 4.",
+ "map_notes": "Sessions 1 and 2: exceptions (errors, try, several exceptions, raise and your own). Sessions 3 and 4: files (modes, encoding, reading, writing, updating, file exceptions). Session 5: with, and review. The result-day file with the word absent is the thread through the unit.",
+ "sessions": [
+  {
+   "title": "Errors and the full try statement",
+   "topics": "3.1, 3.2",
+   "objectives": [
+    "Classify an error as syntax, exception or logic",
+    "Read a traceback from the bottom up",
+    "Trace try with except, else and finally"
+   ],
+   "notes": "Session 1 of 5 (60 min, lab if possible). Put the language tips on the board for the whole unit: Raise = start an error. Handle / catch = deal with it. Propagate = pass it to the caller. Truncate = empty the file. Append = add at the end.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Before you start",
+     "minutes": 6,
+     "questions": [
+      "What does `\"tea,35\\n\".strip().split(\",\")` give?",
+      "(Python I, Unit 7) Which mode empties an existing file, `\"w\"` or `\"a\"`?",
+      "(Unit 2) `class Cat(Animal):` is defined. Is a `Cat` object also an `Animal`?"
+     ],
+     "answers": [
+      "`['tea', '35']`: `strip()` removes the `\\n`, `split(\",\")` cuts at the comma; `'35'` is still a string.",
+      "`\"w\"`. Mode `\"a\"` keeps the contents and adds at the end.",
+      "Yes. A subclass object is also an object of its parent; the same rule decides which `except` matches."
+     ],
+     "notes": "~6 min. Alone on paper, from memory, then compare with a neighbour and take answers. Q3 returns in 3.3: the same rule decides which except clause matches."
+    },
+    {
+     "type": "concept",
+     "tag": "The big picture",
+     "title": "One word, 188 students without a result",
+     "lead": "Result day: the program reads 500 marks from a file.",
+     "points": [
+      "Line 312 says `absent`, not a number",
+      "The program crashes",
+      "188 students get **no result**",
+      "**What should a good program do?**"
+     ],
+     "notes": "~2 min. Hook. Ask the bold question and take answers before the next slide. Expected: expect trouble; skip the bad line, report it and carry on."
+    },
+    {
+     "type": "diagram",
+     "tag": "The big picture · Figure 3.1",
+     "title": "Unit 3: handle errors, then use files safely",
+     "mermaid": "mindmap\n  root((Unit 3))\n    Errors\n      Syntax, runtime, logic\n      Traceback\n    Handling\n      try and except\n      else and finally\n      Several exceptions\n    Raising\n      raise\n      Own exception class\n    Files\n      Modes and encoding\n      Read, write, append\n    Safe files\n      File exceptions\n      with statement",
+     "caption": "Figure 3.1: exception handling (3.1 to 3.4), file handling (3.5 to 3.7); 3.8 and 3.9 join them.",
+     "notes": "~2 min. Answer to the hook: a good program skips the bad line, reports it and carries on. This unit teaches both halves of that program. Python I gave a first look at both; here we go deeper."
+    },
+    {
+     "type": "code",
+     "tag": "3.1 · Run it",
+     "title": "average_bug.py: is this correct?",
+     "code": "maths = 70\nscience = 90\nprint(\"Average:\", maths + science / 2)",
+     "highlight": [
+      3
+     ],
+     "callouts": [
+      "Run it: `Average: 115.0`",
+      "No error message",
+      "**Is this correct?**"
+     ],
+     "notes": "~3 min. Run it, then ask \"Is this correct?\" before you say anything. Take answers. Expected: no; the average of 70 and 90 is 80. Division happens first, so it needs brackets: (maths + science) / 2. Python gave no warning: that is a logic error (next slide)."
+    },
+    {
+     "type": "table",
+     "tag": "3.1 · Definitions",
+     "title": "Three kinds of error",
+     "lead": "**Syntax error**: breaks Python's grammar. **Exception**: happens while it runs. **Logic error**: wrong answer.",
+     "headers": [
+      "Criterion",
+      "Syntax error",
+      "Exception",
+      "Logic error"
+     ],
+     "rows": [
+      [
+       "Found",
+       "before running",
+       "while running",
+       "by testing the output"
+      ],
+      [
+       "Message",
+       "yes",
+       "yes, a traceback",
+       "none"
+      ],
+      [
+       "Example",
+       "missing `:`",
+       "`10 / 0`",
+       "wrong formula"
+      ],
+      [
+       "Cure",
+       "correct the code",
+       "correct it, or `try`",
+       "test with known answers"
+      ]
+     ],
+     "notes": "~4 min. An exception is a runtime error; Python creates an exception object that describes it. Ask: which is the most dangerous? The logic error, because nothing warns you, as in average_bug.py. Key idea: syntax errors stop a program from starting, exceptions stop it while it runs, logic errors do not stop it at all."
+    },
+    {
+     "type": "table",
+     "tag": "3.1 · Common exceptions",
+     "title": "Exceptions you will meet",
+     "headers": [
+      "Exception",
+      "Cause",
+      "Example"
+     ],
+     "rows": [
+      [
+       "ZeroDivisionError",
+       "dividing by zero",
+       "`10 / 0`"
+      ],
+      [
+       "ValueError",
+       "right type, unsuitable value",
+       "`int(\"ten\")`"
+      ],
+      [
+       "TypeError",
+       "wrong type for the operation",
+       "`\"Rs \" + 50`"
+      ],
+      [
+       "NameError",
+       "the name does not exist",
+       "`totl`"
+      ],
+      [
+       "IndexError",
+       "no such position",
+       "`[1, 2][5]`"
+      ],
+      [
+       "KeyError",
+       "no such key in a dictionary",
+       "`{\"momo\": 180}[\"tea\"]`"
+      ],
+      [
+       "AttributeError",
+       "no such attribute or method",
+       "`\"momo\".push()`"
+      ],
+      [
+       "FileNotFoundError",
+       "the file to read is missing",
+       "`open(\"no_file.txt\")`"
+      ]
+     ],
+     "notes": "~3 min. Do not read every row. Ask: which one does marks[\"Hari\"] raise if there is no key \"Hari\"? (KeyError). Which one does int(\"12.5\") raise? (ValueError)."
+    },
+    {
+     "type": "code",
+     "tag": "3.1 · Reading a traceback",
+     "title": "fee_call.py: the error is two calls deep",
+     "code": "# fee_call.py - the error happens two calls deep\ndef per_month(total, months):\n    return total / months\n\ndef show_fee(name, total, months):\n    print(name, per_month(total, months))\n\nshow_fee(\"Sita\", 60000, 12)\nshow_fee(\"Ram\", 60000, 0)",
+     "highlight": [
+      3,
+      9
+     ],
+     "callouts": [
+      "First call prints `Sita 5000.0`",
+      "Second call: `months` is `0`",
+      "An unhandled exception **propagates** to the caller"
+     ],
+     "notes": "~2 min. Propagate: an exception not handled inside a function passes to the code that called it, then to its caller, and so on. If nobody handles it, the program stops and Python prints a traceback (next slide)."
+    },
+    {
+     "type": "activity",
+     "tag": "3.1 · Pairs",
+     "title": "Read the traceback from the bottom up",
+     "mode": "pairs",
+     "minutes": 6,
+     "code": "Traceback (most recent call last):\n  File \"fee_call.py\", line 9, in <module>\n    show_fee(\"Ram\", 60000, 0)\n  File \"fee_call.py\", line 6, in show_fee\n    print(name, per_month(total, months))\n  File \"fee_call.py\", line 3, in per_month\n    return total / months\nZeroDivisionError: division by zero",
+     "steps": [
+      "Last line: **what** happened?",
+      "Entry just above: **where**?",
+      "Go upwards: **who called** whom?",
+      "Which line failed? Which line is guilty?"
+     ],
+     "notes": "~6 min. The traceback is shortened: Python 3.12 also draws ~~~^^^ marks under the failing part. Let pairs read it aloud with the routine: last line, what; entry above, where; upwards, who called. Answer: line 3 failed (division by zero), but line 3 is correct; the bad value 0 came from line 9. Misconception: \"The line named in the traceback is always the line to correct.\" It is where Python noticed the problem; the cause may be earlier. Ask: why is End not printed if you add print(\"End\") as the last line? (the exception is not handled, so the program stops at line 9)."
+    },
+    {
+     "type": "concept",
+     "tag": "3.2 · Definitions",
+     "title": "The four parts of a try statement",
+     "points": [
+      "`try`: the code that may fail",
+      "`except E as e`: the **handler**, only for a match",
+      "`else`: only if `try` had **no** exception",
+      "`finally`: **always**, for cleanup",
+      "Order is fixed: try, except, else, finally"
+     ],
+     "code": "try:\n    risky()\nexcept ValueError as e:\n    print(e)\nelse:\n    print(\"worked\")\nfinally:\n    print(\"always\")",
+     "notes": "~3 min. Exception handling = responding to an exception so the program can continue or end cleanly. e is the exception object; print(e) shows its message. A try needs at least one except or a finally; an else needs an except. risky() stands for any line that may fail. Why else? Keep in try only the line that may fail; code in else is not protected, so a mistake there is not hidden."
+    },
+    {
+     "type": "diagram",
+     "tag": "3.2 · Figure 3.2",
+     "title": "Paths through try, except, else and finally",
+     "mermaid": "flowchart LR\n  A[Run try block] --> B{Exception?}\n  B -->|No| C[Run else block]\n  B -->|Yes| D{Matching except?}\n  D -->|Yes| E[Run that except block]\n  D -->|No| F[Run finally block]\n  F --> G[Exception propagates]\n  C --> H[Run finally block]\n  E --> H\n  H --> I[Continue after try]",
+     "caption": "Figure 3.2: when a line in try fails, the rest of the try block is skipped. Python does not come back.",
+     "notes": "~2 min. Trace the three paths with your finger: no exception; a matching exception; no match (finally runs, then the exception propagates)."
+    },
+    {
+     "type": "code",
+     "tag": "3.2 · Predict first",
+     "title": "share_bill.py: three calls, three paths",
+     "code": "def share(bill, people):\n    print(\"Share among\", people)\n    try:\n        each = bill / int(people)\n        print(\"  try: finished\")\n    except ValueError as e:\n        print(\"  except:\", e)\n    else:\n        print(f\"  else: Rs {each:.2f} each\")\n    finally:\n        print(\"  finally: always\")\n\nshare(900, \"4\")\nshare(900, \"four\")\nshare(900, \"0\")\nprint(\"End of program\")",
+     "highlight": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "callouts": [
+      "Predict the output of each call",
+      "Then run it"
+     ],
+     "notes": "~3 min. share_bill.py from the notes (the first comment line is left out). Pairs write the predicted output of the three calls before you run it. Then run it and fill the table on the next slide row by row."
+    },
+    {
+     "type": "table",
+     "tag": "3.2 · share_bill.py",
+     "title": "Which blocks run?",
+     "reveal": true,
+     "mono": [
+      0
+     ],
+     "headers": [
+      "Call",
+      "Exception",
+      "Blocks that run"
+     ],
+     "rows": [
+      [
+       "share(900, \"4\")",
+       "none",
+       "try, else, finally"
+      ],
+      [
+       "share(900, \"four\")",
+       "ValueError",
+       "except, finally"
+      ],
+      [
+       "share(900, \"0\")",
+       "ZeroDivisionError",
+       "finally, then a traceback"
+      ]
+     ],
+     "caption": "\"0\": no clause matches, finally runs, the exception propagates. `End of program` never prints.",
+     "notes": "~4 min. Row 1: no exception, so try, else (Rs 225.00 each), finally. Row 2: int() raises ValueError; the rest of try and the else are skipped; prints except: invalid literal for int() with base 10: 'four'. Row 3: ZeroDivisionError does not match except ValueError; finally still runs, then the program stops. Step through the third call on the interactive page \"Paths through try, except, else and finally\" (try-except-flow.html)."
+    },
+    {
+     "type": "code",
+     "tag": "ConcepTest 1 · Vote 1",
+     "title": "Which letters are printed?",
+     "code": "try:\n    print(\"A\")\n    int(\"x\")\n    print(\"B\")\nexcept ValueError:\n    print(\"C\")\nelse:\n    print(\"D\")\nfinally:\n    print(\"E\")",
+     "callouts": [
+      "**A.** A B C E",
+      "**B.** A C E",
+      "**C.** A C D E",
+      "**D.** C E"
+     ],
+     "notes": "~2 min. Which letters are printed? Students read the code alone and vote with fingers (1 = A ... 4 = D). Do not show the answer. Then pairs discuss for 2 minutes and try to convince each other."
+    },
+    {
+     "type": "question",
+     "tag": "ConcepTest 1",
+     "question": "Vote again: which letters are printed?",
+     "options": [
+      "A B C E",
+      "A C E",
+      "A C D E",
+      "C E"
+     ],
+     "answer": "B",
+     "explain": "`int(\"x\")` fails, so `B` is skipped and Python never returns. `else` runs only without an exception.",
+     "notes": "~4 min. Re-vote after the pair discussion (code on the previous slide), then show the answer. A: thinks Python returns to the try block after the handler. C: thinks else runs whenever the program continues. D: thinks a failed try block is undone, so A is never printed."
+    },
+    {
+     "type": "code",
+     "tag": "3.2 · Type it",
+     "title": "ask_marks.py: ask again until the input is good",
+     "code": "while True:\n    try:\n        marks = int(input(\"Marks: \"))\n    except ValueError:\n        print(\"Please type a whole number.\")\n    else:\n        break\nprint(\"Saved:\", marks)",
+     "highlight": [
+      1,
+      4,
+      7
+     ],
+     "callouts": [
+      "`abc` → `Please type a whole number.`",
+      "`78` → `Saved: 78`",
+      "Want another chance? Use a **loop**"
+     ],
+     "notes": "~5 min. Students type it and try abc, then 78. A bad value runs except and the loop repeats; a good value runs else, and break leaves the loop. Misconception: \"After the except block, Python returns to the line that failed.\" It never does, like a missed bus: you take another way. The program continues after the whole try statement."
+    },
+    {
+     "type": "activity",
+     "tag": "3.2 · Check yourself",
+     "title": "Why is break in else?",
+     "mode": "individual",
+     "minutes": 4,
+     "task": "In `ask_marks.py`, why is `break` placed in `else`? What goes wrong if it is in `finally`? Move it and test with `abc`.",
+     "notes": "~4 min. Answer: else runs only when the conversion worked, so the loop ends only with good input. In finally it runs after bad input too: the loop ends after abc, and print(\"Saved:\", marks) raises a NameError because marks was never set."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "Syntax: before running; exception: while running; logic: no message",
+      "Read a traceback from the last line upwards",
+      "An unhandled exception **propagates** to the caller",
+      "`else` only on success; `finally` always",
+      "After an exception, Python never goes back"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Which kind of error gives no message?",
+      "When does `else` run, and when does `finally` run?"
+     ],
+     "answers": [
+      "A logic error.",
+      "`else`: only if the `try` block had no exception. `finally`: always, error or not."
+     ],
+     "notes": "~4 min. Collect the slips. Homework: the speed.py \"Your turn\" in 3.2."
+    }
+   ]
+  },
+  {
+   "title": "Several exceptions, and your own",
+   "topics": "3.3, 3.4",
+   "objectives": [
+    "Handle several exceptions with clauses or a tuple",
+    "Order except clauses: child before parent",
+    "Raise exceptions and write one that carries data"
+   ],
+   "notes": "Session 2 of 5 (60 min). 3.3 needs inheritance from Unit 2: a parent clause catches its children. Board: house number before city; child before parent.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "3.2 · Check yourself",
+     "minutes": 5,
+     "questions": [
+      "A `try` block has three lines and the second one raises a handled exception. Does the third line run?"
+     ],
+     "answers": [
+      "No. The rest of the `try` block is skipped; the program continues after the whole `try` statement."
+     ],
+     "notes": "~5 min. Alone, then take answers. Ask: how would you get another chance? (a loop, as in ask_marks.py)."
+    },
+    {
+     "type": "code",
+     "tag": "3.3 · Worked example",
+     "title": "canteen_order.py: one order, different failures",
+     "code": "menu = {\"momo\": 180, \"tea\": 35}\n\ndef order(item, qty):\n    try:\n        print(f\"{item}: Rs {menu[item] * int(qty)}\")\n    except KeyError:\n        print(f\"Sorry, no {item} today\")\n    except (ValueError, TypeError) as e:\n        print(f\"Bad quantity: {type(e).__name__}\")\n\norder(\"momo\", \"2\")\norder(\"pizza\", \"1\")\norder(\"tea\", \"two\")\norder(\"tea\", None)",
+     "highlight": [
+      6,
+      8
+     ],
+     "callouts": [
+      "`momo: Rs 360`",
+      "`Sorry, no pizza today`",
+      "`Bad quantity: ValueError`",
+      "`Bad quantity: TypeError`"
+     ],
+     "notes": "~4 min. Python checks the clauses from top to bottom and runs only the first one that matches. Separate clauses: the two problems need different messages. Tuple form: ValueError (\"two\") and TypeError (None) need the same message. type(e).__name__ gives the class name as a string. Always write the brackets: up to Python 3.13, except ValueError, TypeError: is a SyntaxError (3.14 allows it without as)."
+    },
+    {
+     "type": "diagram",
+     "tag": "3.3 · Figure 3.3",
+     "title": "Part of the exception family tree",
+     "mermaid": "flowchart TD\n  B[BaseException] --> E[Exception]\n  B --> K[KeyboardInterrupt]\n  E --> A[ArithmeticError] --> Z[ZeroDivisionError]\n  E --> L[LookupError]\n  L --> I[IndexError]\n  L --> Y[KeyError]\n  E --> V[ValueError] --> U[UnicodeError] --> D[UnicodeDecodeError]\n  E --> T[TypeError]\n  E --> O[OSError] --> F[FileNotFoundError]",
+     "caption": "Figure 3.3: a clause matches its own class and every descendant.",
+     "notes": "~2 min. Same tree as Unit 2 (Figure 2.9), now with OSError and UnicodeDecodeError, which return in 3.8. A clause for a parent class also catches its children."
+    },
+    {
+     "type": "code",
+     "tag": "3.3 · Order",
+     "title": "wrong_order.py: the parent clause comes first",
+     "code": "try:\n    print(10 / 0)\nexcept Exception:\n    print(\"Something went wrong\")\nexcept ZeroDivisionError:\n    print(\"Cannot divide by zero\")",
+     "highlight": [
+      3,
+      5
+     ],
+     "callouts": [
+      "Output: `Something went wrong`",
+      "The second clause can never run",
+      "Python gives **no warning**",
+      "Write the **child before the parent**"
+     ],
+     "notes": "~3 min. Ask first: which message is printed? ZeroDivisionError is a descendant of Exception, so the first clause matches. Address analogy: if you ask \"Is he from Nepal?\" first, you never reach \"Is he from ward 5?\"."
+    },
+    {
+     "type": "table",
+     "tag": "3.3 · Compare",
+     "title": "Four forms of except",
+     "headers": [
+      "Form",
+      "Catches",
+      "Use it"
+     ],
+     "rows": [
+      [
+       "`except ValueError:`",
+       "one class and its subclasses",
+       "normally"
+      ],
+      [
+       "`except (A, B):`",
+       "any class in the tuple",
+       "same response for several"
+      ],
+      [
+       "`except Exception as e:`",
+       "nearly every error",
+       "last clause, and show `e`"
+      ],
+      [
+       "`except:` (bare)",
+       "everything, even Ctrl+C",
+       "avoid"
+      ]
+     ],
+     "notes": "~2 min. Ctrl+C raises KeyboardInterrupt, which is outside Exception; a bare except catches it, so the user may be unable to stop the program. Misconception: \"except Exception: pass makes my program safe.\" It makes it silent: even a misspelt name (NameError) disappears. You have switched off the alarm, not repaired the fire."
+    },
+    {
+     "type": "activity",
+     "tag": "3.3 · Your turn",
+     "title": "pick.py: a tuple clause and a separate one",
+     "mode": "pairs",
+     "minutes": 9,
+     "code": "nums = [5, 0, 20]\n\ndef pick(text):\n    try:\n        print(100 / nums[int(text)])\n    ...",
+     "steps": [
+      "Handle ValueError and IndexError together: `Choose 0, 1 or 2`",
+      "ZeroDivisionError: `That number is zero`",
+      "Test `\"0\"`, `\"1\"`, `\"7\"` and `\"x\"`",
+      "Does the order of the clauses matter here?"
+     ],
+     "notes": "~9 min. Expected output: 20.0 / That number is zero / Choose 0, 1 or 2 / Choose 0, 1 or 2. None of the three classes is a parent of another, so here the order does not matter. Full answer is in the notes (3.3 answers)."
+    },
+    {
+     "type": "code",
+     "tag": "ConcepTest 2 · Vote 1",
+     "title": "What does this print?",
+     "code": "def read():\n    try:\n        return int(\"x\")\n    except KeyError:\n        print(\"one\")\n\ntry:\n    read()\nexcept ValueError:\n    print(\"two\")\nprint(\"three\")",
+     "callouts": [
+      "**A.** `one`, `three`",
+      "**B.** `two`, `three`",
+      "**C.** `two` only",
+      "**D.** a traceback"
+     ],
+     "notes": "~2 min. What does this print? Students read the code alone and vote with fingers (1 = A ... 4 = D). Do not show the answer. Then pairs discuss for 2 minutes and try to convince each other."
+    },
+    {
+     "type": "question",
+     "tag": "ConcepTest 2",
+     "question": "Vote again: what does this print?",
+     "options": [
+      "`one`, `three`",
+      "`two`, `three`",
+      "`two` only",
+      "a traceback"
+     ],
+     "answer": "B",
+     "explain": "`except KeyError` does not match, so the ValueError propagates to the caller, which handles it and goes on.",
+     "notes": "~3 min. Re-vote after the pair discussion (code on the previous slide), then show the answer. A: thinks any except catches any exception. C: thinks the program stops after a handled exception. D: thinks an exception must be caught in the function where it happens; it propagates to the caller."
+    },
+    {
+     "type": "bigidea",
+     "tag": "3.4 · Definitions",
+     "title": "raise, and your own exception",
+     "statement": "**`raise SomeError(\"message\")`** creates an exception and raises it at once: the function stops, and the exception propagates to the caller.",
+     "sub": "A **custom exception** is a class you write that inherits from `Exception`, usually named `...Error`.",
+     "notes": "~2 min. Hook: Python knows 10 / 0 is wrong. It does not know that selling 5 samosas when only 3 are left is wrong. That is your rule. Unit 2 (2.7) raised an error for such a rule; now the handler uses it to repair the problem."
+    },
+    {
+     "type": "code",
+     "tag": "3.4 · At >>>",
+     "title": "set_marks(120): Python cannot know your rule",
+     "code": ">>> def set_marks(m):\n...     if not 0 <= m <= 100:\n...         raise ValueError(f\"marks must be 0 to 100, not {m}\")\n...     return m\n...\n>>> set_marks(78)\n78\n>>> set_marks(120)\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"<stdin>\", line 3, in set_marks\nValueError: marks must be 0 to 100, not 120",
+     "highlight": [
+      3,
+      12
+     ],
+     "notes": "~3 min. Type it live. Your rule, your raise. Use a built-in exception when one fits, such as ValueError for a bad value. Write your own when callers need to recognise your problem, or need data about it (next slides)."
+    },
+    {
+     "type": "code",
+     "tag": "3.4 · stock_sale.py (1)",
+     "title": "OutOfStockError carries the number left",
+     "code": "class OutOfStockError(Exception):\n    def __init__(self, item, left):\n        super().__init__(f\"only {left} {item} left\")\n        self.left = left\n\nclass Canteen:\n    def __init__(self, stock):\n        self.stock = stock\n\n    def sell(self, item, qty):\n        if qty <= 0:\n            raise ValueError(\"quantity must be above 0\")\n        if qty > self.stock[item]:\n            raise OutOfStockError(item, self.stock[item])\n        self.stock[item] -= qty\n        print(\"Sold\", qty, item)",
+     "highlight": [
+      3,
+      4,
+      14
+     ],
+     "callouts": [
+      "Message to `super().__init__()`",
+      "`self.left` is **data**",
+      "Check **before** you change"
+     ],
+     "notes": "~3 min. Inherit from Exception and pass the message to super().__init__(), as in Unit 2. self.left: the handler needs the number 3 to sell again; it should not have to cut it out of the message. raise leaves sell() before the subtraction, so a refused order does not touch the stock."
+    },
+    {
+     "type": "code",
+     "tag": "3.4 · stock_sale.py (2)",
+     "title": "The handler uses the data to try again",
+     "code": "canteen = Canteen({\"samosa\": 10})\nfor qty in [7, 5, -2]:\n    try:\n        canteen.sell(\"samosa\", qty)\n    except OutOfStockError as e:\n        print(\"Sorry,\", e)\n        if e.left > 0:\n            canteen.sell(\"samosa\", e.left)\n    except ValueError as e:\n        print(\"Wrong order:\", e)\nprint(\"Stock:\", canteen.stock)",
+     "highlight": [
+      5,
+      7,
+      8
+     ],
+     "callouts": [
+      "`Sold 7 samosa`",
+      "`Sorry, only 3 samosa left` · `Sold 3 samosa`",
+      "`Wrong order: quantity must be above 0`",
+      "`Stock: {'samosa': 0}`"
+     ],
+     "notes": "~3 min. Ask before running: how many samosas are left just after the order for 5 is refused? (3: the raise came before the subtraction). Guard the second try: if nothing is left, sell(\"samosa\", 0) would raise a new ValueError inside the handler, and the clauses of the same try do not catch it. The if prevents this. Raising again: raise alone inside an except block raises the same exception again (in the notes)."
+    },
+    {
+     "type": "diagram",
+     "tag": "3.4 · Figure 3.4",
+     "title": "sell() either returns or raises",
+     "mermaid": "flowchart LR\n  M[\"Main program:<br/>sell(item, qty)\"] --> C{\"canteen.sell()<br/>checks qty\"}\n  C -->|0 or less| V[raise ValueError]\n  C -->|above stock| O[raise OutOfStockError]\n  O --> H[\"Main: if left > 0,<br/>sell that many\"]\n  C -->|fine| R[return, stock reduced]",
+     "caption": "Figure 3.4 (drawn as a flowchart): sell() only detects the problem; the caller decides what to do.",
+     "notes": "~2 min. Ask: who finds the problem? Who decides what to do? sell() finds it; the main program decides: try again, ask the user or stop."
+    },
+    {
+     "type": "warning",
+     "tag": "Sticking point · raise or print",
+     "title": "A printed message cannot be used by code",
+     "wrong": {
+      "text": "Only a person reads this; the caller thinks it worked.",
+      "code": "print(\"Wrong\")\nreturn None"
+     },
+     "right": {
+      "text": "The calling code catches it and uses `e.left`.",
+      "code": "raise OutOfStockError(item, self.stock[item])"
+     },
+     "notes": "~2 min. A printed message is read by a person; an exception is read by the calling code. With print and return None, the caller cannot tell success from failure unless it tests the result. Misconception: \"raise and return do the same job.\" return hands a result to the caller; raise starts an error that stops the program unless a handler catches it."
+    },
+    {
+     "type": "activity",
+     "tag": "3.4 · Your turn",
+     "title": "bus_seats.py: BusFullError stores extra",
+     "mode": "pairs",
+     "minutes": 10,
+     "steps": [
+      "A bus has 30 seats",
+      "`class BusFullError(Exception):` with `__init__(self, people)`",
+      "Call `super().__init__(\"bus is full\")`; set `self.extra = people - 30`",
+      "`book(people)` raises it when `people > 30`, else prints `Booked`",
+      "Call `book(28)` and `book(34)` in a loop with `try`"
+     ],
+     "notes": "~10 min. Expected output: Booked 28 / Sorry, bus is full - without a seat: 4. The handler prints e and e.extra. Full answer in the notes (3.4 answers)."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "Only the **first** matching `except` runs",
+      "Tuple form: one response for several",
+      "Child before parent; avoid bare `except:`",
+      "`raise` reports a broken rule",
+      "Custom exception: inherit `Exception`, store data"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "`except Exception:` is written above `except ValueError:`. What is wrong?",
+      "Write one line that raises a ValueError with the message `age must be above 0`."
+     ],
+     "answers": [
+      "The second clause can never run: Exception also catches every ValueError.",
+      "`raise ValueError(\"age must be above 0\")`"
+     ],
+     "notes": "~4 min. Collect the slips."
+    }
+   ]
+  },
+  {
+   "title": "Modes, encoding and reading",
+   "topics": "3.5, 3.6",
+   "objectives": [
+    "Choose a file mode by what happens to old contents",
+    "Explain text and binary mode, and why UTF-8",
+    "Read a file line by line and survive bad lines"
+   ],
+   "notes": "Session 3 of 5 (60 min, lab). Students work with real files. Test the नेपाल example in IDLE beforehand; if the Command Prompt shows boxes, only the display is at fault. If you run late, cut the binary part (win.txt).",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "3.3 · Check yourself",
+     "minutes": 5,
+     "questions": [
+      "A student writes `except LookupError:` and then `except KeyError:`. What is wrong?"
+     ],
+     "answers": [
+      "LookupError is the parent of KeyError, so the first clause catches every KeyError and the second never runs. Put `except KeyError:` first."
+     ],
+     "notes": "~5 min. Alone, then take answers."
+    },
+    {
+     "type": "table",
+     "tag": "3.5 · The full table",
+     "title": "File modes: one letter decides",
+     "mono": [
+      0
+     ],
+     "headers": [
+      "Mode",
+      "Read",
+      "Write",
+      "File exists",
+      "File missing",
+      "Starts at"
+     ],
+     "rows": [
+      [
+       "r",
+       "yes",
+       "no",
+       "opens it",
+       "FileNotFoundError",
+       "start"
+      ],
+      [
+       "w",
+       "no",
+       "yes",
+       "**truncates**",
+       "creates it",
+       "start"
+      ],
+      [
+       "a",
+       "no",
+       "yes",
+       "keeps it",
+       "creates it",
+       "end"
+      ],
+      [
+       "x",
+       "no",
+       "yes",
+       "FileExistsError",
+       "creates it",
+       "start"
+      ],
+      [
+       "r+",
+       "yes",
+       "yes",
+       "keeps it",
+       "FileNotFoundError",
+       "start"
+      ],
+      [
+       "w+",
+       "yes",
+       "yes",
+       "**truncates**",
+       "creates it",
+       "start"
+      ],
+      [
+       "a+",
+       "yes",
+       "yes",
+       "keeps it",
+       "creates it",
+       "end"
+      ],
+      [
+       "x+",
+       "yes",
+       "yes",
+       "FileExistsError",
+       "creates it",
+       "start"
+      ]
+     ],
+     "notes": "~4 min. Mode = the string given to open(): one main letter (r, w, a, x), plus + (read and write) and b (binary) or t (text, the default). Truncate = empty the file. Add b to any: rb, wb, ab, xb, rb+. Misconception: \"r+ and w+ are the same.\" w+ empties the file as soon as it opens; r+ keeps it but needs an existing file. Hook: one wrong letter can erase a year of records."
+    },
+    {
+     "type": "diagram",
+     "tag": "3.5 · Figure 3.5",
+     "title": "Choosing a mode",
+     "mermaid": "flowchart LR\n  A{Only reading?} -->|Yes| R[r]\n  A -->|No| N{Must file be new?}\n  N -->|Yes| X[x]\n  N -->|No| B{Keep old contents?}\n  B -->|No| W[w: replace all]\n  B -->|Yes| C{Where to write?}\n  C -->|At the end| P[a]\n  C -->|In place| Q[r+]",
+     "caption": "Figure 3.5: r reads, a keeps, w destroys, x refuses to touch.",
+     "notes": "~3 min. Key idea: choose the mode by what must happen to the old contents."
+    },
+    {
+     "type": "code",
+     "tag": "3.5 · Type it twice",
+     "title": "Mode x protects a file",
+     "code": ">>> with open(\"result.txt\", \"x\", encoding=\"utf-8\") as f:\n...     f.write(\"Sita,78\\n\")\n...\n8\n>>> open(\"result.txt\", \"x\", encoding=\"utf-8\")\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nFileExistsError: [Errno 17] File exists: 'result.txt'",
+     "highlight": [
+      1,
+      8
+     ],
+     "notes": "~5 min. Students type the x example twice. The first open() creates the file; the second refuses, so the old result is safe. With \"w\" it would be gone. The 8 is the return value of write(): the number of characters. Delete result.txt before the next class runs it."
+    },
+    {
+     "type": "activity",
+     "tag": "3.5 · Your turn",
+     "title": "Hold up your mode, then give the reason",
+     "mode": "pairs",
+     "minutes": 6,
+     "steps": [
+      "(a) add today's visitors to `visitors.txt`: `a`, old lines stay",
+      "(b) copy `photo.jpg`",
+      "(c) create `config.txt` only if it does not exist",
+      "`marks.txt` opened with `\"w\"`, then `f.read()`: two things go wrong?"
+     ],
+     "notes": "~6 min. Pairs write the mode on paper and hold it up, then give the reason. (b) rb to read and wb to write: a picture is copied byte for byte. (c) x: it creates a new file but raises FileExistsError instead of touching an old one. Check yourself Q1: w empties the file at once, so the marks are lost; and w does not allow reading, so f.read() raises io.UnsupportedOperation: not readable."
+    },
+    {
+     "type": "code",
+     "tag": "3.5 · Text and binary",
+     "title": "win.txt: one file, read two ways",
+     "code": ">>> with open(\"win.txt\", \"wb\") as f:\n...     f.write(b\"momo\\r\\n\")\n...\n6\n>>> with open(\"win.txt\", \"rb\") as f:\n...     f.read()\n...\nb'momo\\r\\n'\n>>> with open(\"win.txt\", \"r\", encoding=\"utf-8\") as f:\n...     f.read()\n...\n'momo\\n'",
+     "highlight": [
+      8,
+      12
+     ],
+     "notes": "~4 min. Binary: exact bytes; text: characters with a clean \\n. Text for .txt, .csv, .py; binary for .jpg, .pdf, .mp3. Binary mode gives the exact bytes as a bytes object, b\"...\". Text mode does two extra jobs: it turns bytes into characters with an encoding, and translates line endings. Windows ends a line with \\r\\n; Linux and macOS use \\n. Writing \"\\n\" in text mode on Windows stores \\r\\n. In binary mode encoding is not allowed. Use binary for pictures, PDFs and music: changing one byte damages them."
+    },
+    {
+     "type": "code",
+     "tag": "3.5 · Encoding",
+     "title": "नेपाल with the right and the wrong encoding",
+     "code": ">>> with open(\"nepal.txt\", \"w\", encoding=\"utf-8\") as f:\n...     f.write(\"नेपाल\")\n...\n5\n>>> with open(\"nepal.txt\", encoding=\"utf-8\") as f:\n...     f.read()\n...\n'नेपाल'\n>>> with open(\"nepal.txt\", encoding=\"cp1252\") as f:\n...     f.read()[:6]\n...\n'à¤¨à¥‡'",
+     "highlight": [
+      8,
+      12
+     ],
+     "notes": "~4 min. Each Devanagari character takes 3 bytes, and cp1252 reads every byte as a separate letter; a few bytes have no letter in cp1252, so some words such as विद्या give a UnicodeDecodeError instead. Encoding = the rule that turns characters into bytes and back; UTF-8 can store every language. Before Python 3.15, Windows used an older default, usually cp1252, which has no Nepali letters: writing नेपाल stops with a UnicodeEncodeError. Run it in IDLE; boxes in the Command Prompt are only a display problem."
+    },
+    {
+     "type": "bigidea",
+     "tag": "3.5 · Rule",
+     "title": "Always write encoding=\"utf-8\"",
+     "statement": "Give **`encoding=\"utf-8\"`** every time you open a text file, for reading and for writing.",
+     "sub": "Python 3.15 uses UTF-8 by default everywhere, but older versions are still common.",
+     "notes": "~2 min. Ask: why is it an error to give encoding=\"utf-8\" with mode \"rb\"? (binary mode never turns bytes into characters, so there is nothing for an encoding to do; Python raises a ValueError)."
+    },
+    {
+     "type": "table",
+     "tag": "3.6 · Python I, Unit 7",
+     "title": "Four ways to read",
+     "mono": [
+      0
+     ],
+     "headers": [
+      "Tool",
+      "Gives",
+      "Memory"
+     ],
+     "rows": [
+      [
+       "f.read()",
+       "the rest of the file as one string",
+       "whole file"
+      ],
+      [
+       "f.readline()",
+       "the next line; \"\" at the end",
+       "one line"
+      ],
+      [
+       "f.readlines()",
+       "a list of the remaining lines",
+       "whole file"
+      ],
+      [
+       "for line in f:",
+       "each line in turn",
+       "one line"
+      ]
+     ],
+     "notes": "~2 min. Hook: a sales file has a million lines; must all be in memory to add one column? No: for line in f: gives one line at a time, each ending in \\n (the last may have none). It works because a file object is an iterator (Unit 2). Ask: which for a 5 GB log file? (for line in f)."
+    },
+    {
+     "type": "diagram",
+     "tag": "3.6 · Figure 3.6",
+     "title": "What happens to each line of sales.txt",
+     "mermaid": "flowchart LR\n  A{Another line?} -->|No| Z[Print total]\n  A -->|Yes| B[strip the line]\n  B --> C{Empty?}\n  C -->|Yes| A\n  C -->|No| D[split and int]\n  D --> E{ValueError?}\n  E -->|Yes| F[Report line number] --> A\n  E -->|No| G[Add to total] --> A",
+     "caption": "sales.txt: momo,1800 · tea,absent · (blank) · thukpa,1200 · samosa",
+     "notes": "~3 min. Students make sales.txt with these five lines (line 3 blank) in the same folder as their program. Keep this figure on screen while they write sales_report.py."
+    },
+    {
+     "type": "code",
+     "tag": "3.6 · Write it",
+     "title": "sales_report.py: a report that survives bad lines",
+     "code": "total = 0\nwith open(\"sales.txt\", encoding=\"utf-8\") as f:\n    for number, line in enumerate(f, start=1):\n        line = line.strip()\n        if line == \"\":\n            continue\n        try:\n            item, amount = line.split(\",\")\n            amount = int(amount)\n        except ValueError:\n            print(f\"Line {number} skipped: {line}\")\n        else:\n            total += amount\nprint(\"Total: Rs\", total)",
+     "highlight": [
+      3,
+      4,
+      7,
+      10
+     ],
+     "callouts": [
+      "`enumerate(f, start=1)`: line numbers",
+      "`strip()`: blank line becomes `\"\"`",
+      "`try` **inside** the loop"
+     ],
+     "notes": "~5 min. Students write it from the figure, then run it. enumerate (Unit 1) gives each line with its number. Misconception: \"I can loop over the same open file twice.\" After the first loop the position is at the end; call f.seek(0) or open it again."
+    },
+    {
+     "type": "table",
+     "tag": "3.6 · Trace",
+     "title": "Trace sales_report.py line by line",
+     "reveal": true,
+     "mono": [
+      1
+     ],
+     "headers": [
+      "No.",
+      "line",
+      "What happens",
+      "total"
+     ],
+     "rows": [
+      [
+       "1",
+       "momo,1800",
+       "added",
+       "1800"
+      ],
+      [
+       "2",
+       "tea,absent",
+       "`int()` fails: Line 2 skipped",
+       "1800"
+      ],
+      [
+       "3",
+       "(blank)",
+       "`\"\"`, so `continue`",
+       "1800"
+      ],
+      [
+       "4",
+       "thukpa,1200",
+       "added",
+       "3000"
+      ],
+      [
+       "5",
+       "samosa",
+       "unpacking fails: Line 5 skipped",
+       "3000"
+      ]
+     ],
+     "caption": "Output: Line 2 skipped · Line 5 skipped · Total: Rs 3000 (1800 + 1200).",
+     "notes": "~5 min. Let students predict each row before it appears. Row 5: two problems, one exception: int(\"absent\") raises ValueError, and so does unpacking one value into two names (samosa)."
+    },
+    {
+     "type": "activity",
+     "tag": "3.6 · Check yourself",
+     "title": "Move the try outside the loop",
+     "mode": "pairs",
+     "minutes": 7,
+     "steps": [
+      "Put the whole loop, with `total += amount`, inside one `try`",
+      "Keep the same `except` after the loop",
+      "Predict the output first",
+      "Then run it: were you right? Why?"
+     ],
+     "notes": "~7 min. Answer: Line 2 skipped: tea,absent, then Total: Rs 1800. The bad line 2 jumps out of the loop to the except, so lines 3 to 5 are never read and only momo is counted. Key idea: put the try inside the loop so one bad line cannot stop the rest."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "`r` reads, `a` keeps, `w` truncates, `x` refuses",
+      "`+` adds the other direction; `b` gives bytes",
+      "Text mode translates `\\r\\n` to `\\n`",
+      "Always `encoding=\"utf-8\"`",
+      "`for line in f:`, strip, `try` inside the loop"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Which mode creates a file but refuses to touch an existing one?",
+      "Why is the `try` in `sales_report.py` inside the loop?"
+     ],
+     "answers": [
+      "`x`.",
+      "So one bad line is skipped and the loop goes on; outside the loop, the first bad line would end it."
+     ],
+     "notes": "~4 min. Collect the slips. Homework: the longest.py \"Your turn\" in 3.6."
+    }
+   ]
+  },
+  {
+   "title": "Writing, updating, file exceptions",
+   "topics": "3.7, 3.8",
+   "objectives": [
+    "Append records and update a text file safely",
+    "Handle file exceptions, child before parent",
+    "Attack and defend a file program"
+   ],
+   "notes": "Session 4 of 5 (60 min, lab). Delete dues.txt before class. Before this session, try the locked-file demo on a lab PC with a COPY of a CSV and mode \"a\" (never \"w\"). Do not cut the activity.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "3.6 · Check yourself",
+     "minutes": 5,
+     "questions": [
+      "Why does `print(line)` without `strip()` leave blank lines between the lines?"
+     ],
+     "answers": [
+      "Each line already ends in `\\n`, and `print()` adds another."
+     ],
+     "notes": "~5 min. Alone, then take answers."
+    },
+    {
+     "type": "bigidea",
+     "tag": "3.7 · Definitions",
+     "title": "Write, append, update",
+     "statement": "**Writing** (`\"w\"`) replaces the whole file. **Appending** (`\"a\"`) adds after the old data. To **update** is to read all, change it in memory, and write all back.",
+     "sub": "`f.write(s)` adds no `\\n`; `print(..., file=f)` adds it for you.",
+     "notes": "~2 min. Hook: Sita has paid her fee, so one line of the dues file must change. Can you change just one line inside a text file? f.write returns the number of characters; f.writelines(list) writes many strings, also without \\n."
+    },
+    {
+     "type": "code",
+     "tag": "3.7 · Step 1: append",
+     "title": "dues_add.py: run it, then run it again",
+     "code": "def add_due(name, amount):\n    with open(\"dues.txt\", \"a\", encoding=\"utf-8\") as f:\n        f.write(f\"{name},{amount}\\n\")\n\nadd_due(\"सीता\", 1500)\nadd_due(\"Ram\", 800)\nadd_due(\"Hari\", 2200)",
+     "highlight": [
+      2,
+      3
+     ],
+     "callouts": [
+      "File: `सीता,1500` · `Ram,800` · `Hari,2200`",
+      "Run it again: **six** lines",
+      "End every record with `\\n`"
+     ],
+     "notes": "~3 min. Run it, open dues.txt, run it again: six lines. Append mode never checks for duplicates. Then delete dues.txt and run dues_add.py once, ready for the update."
+    },
+    {
+     "type": "code",
+     "tag": "3.7 · Step 2: update",
+     "title": "dues_pay.py: read all, change one, write all",
+     "code": "dues = {}\nwith open(\"dues.txt\", encoding=\"utf-8\") as f:\n    for line in f:\n        name, amount = line.strip().split(\",\")\n        dues[name] = int(amount)\n\ndues[\"Ram\"] -= 500\n\nwith open(\"dues.txt\", \"w\", encoding=\"utf-8\") as f:\n    for name, amount in dues.items():\n        print(name, amount, sep=\",\", file=f)\nprint(\"Updated\", len(dues), \"records\")",
+     "highlight": [
+      2,
+      7,
+      9
+     ],
+     "callouts": [
+      "`Updated 3 records`",
+      "File: `सीता,1500` · `Ram,300` · `Hari,2200`",
+      "**Read first**, then open with `\"w\"`"
+     ],
+     "notes": "~4 min. Ram pays Rs 500. The other order would empty the file before you read it. Why not change one line in place? Lines sit side by side on the disk; a shorter or longer line would leave old characters behind or overwrite the next line. Ask: what if the name is not in the file? (KeyError, program stops; the file is not damaged, because it has not yet been opened with \"w\")."
+    },
+    {
+     "type": "diagram",
+     "tag": "3.7 · Figure 3.7",
+     "title": "Updating a text file",
+     "mermaid": "flowchart TB\n  A[dues.txt] -->|read, mode r| B[Dictionary in memory]\n  B -->|change Ram| C[New data]\n  C -->|write, mode w| D[dues.txt replaced]",
+     "caption": "Figure 3.7: \"w\" destroys on opening, not on writing.",
+     "notes": "~2 min. Sticking point: open a file with \"w\", write nothing, close it, and look: it is empty. Use a file nobody needs."
+    },
+    {
+     "type": "table",
+     "tag": "3.7 · Compare",
+     "title": "Write or append?",
+     "headers": [
+      "Criterion",
+      "Write `w`",
+      "Append `a`"
+     ],
+     "rows": [
+      [
+       "Old data",
+       "lost",
+       "kept"
+      ],
+      [
+       "Run the program twice",
+       "same file",
+       "records added twice"
+      ],
+      [
+       "Use for",
+       "reports, updates",
+       "logs, new records"
+      ]
+     ],
+     "notes": "~1 min. Key idea: append new records with \"a\"; to change an old record, read everything, change it in memory, write everything back with \"w\"."
+    },
+    {
+     "type": "code",
+     "tag": "ConcepTest 3 · Vote 1",
+     "title": "log.txt holds old, no newline. What after this?",
+     "code": "with open(\"log.txt\", \"a\", encoding=\"utf-8\") as f:\n    f.write(\"new\\n\")",
+     "callouts": [
+      "**A.** `old` and `new` on two lines",
+      "**B.** `oldnew` on one line",
+      "**C.** `new` only",
+      "**D.** `newold` on one line"
+     ],
+     "notes": "~2 min. `log.txt` holds `old`, with no newline at the end. What does it hold after this? Students read the code alone and vote with fingers (1 = A ... 4 = D). Do not show the answer. Then pairs discuss for 2 minutes and try to convince each other."
+    },
+    {
+     "type": "question",
+     "tag": "ConcepTest 3",
+     "question": "Vote again. `log.txt` holds `old`, with no newline at the end. What does it hold after this?",
+     "options": [
+      "`old` and `new` on two lines",
+      "`oldnew` on one line",
+      "`new` only",
+      "`newold` on one line"
+     ],
+     "answer": "B",
+     "explain": "Append starts exactly after the last character. No `\\n` there, so the new text is joined to it.",
+     "notes": "~3 min. Re-vote after the pair discussion (code on the previous slide), then show the answer. A: thinks append starts a new line. C: confuses \"a\" with \"w\". D: thinks writing starts at the beginning of the file."
+    },
+    {
+     "type": "table",
+     "tag": "3.8 · Definitions",
+     "title": "File exceptions and their parents",
+     "lead": "**OSError**: parent of most file problems. It stores `e.filename` and `e.strerror`.",
+     "headers": [
+      "Exception",
+      "When it happens",
+      "Parent"
+     ],
+     "rows": [
+      [
+       "FileNotFoundError",
+       "missing file, or wrong folder",
+       "OSError"
+      ],
+      [
+       "FileExistsError",
+       "mode `x` on an existing file",
+       "OSError"
+      ],
+      [
+       "PermissionError",
+       "no right, or locked by a program",
+       "OSError"
+      ],
+      [
+       "IsADirectoryError",
+       "opening a folder",
+       "OSError"
+      ],
+      [
+       "UnicodeDecodeError",
+       "bytes do not fit the encoding",
+       "**ValueError**"
+      ]
+     ],
+     "notes": "~3 min. Files belong to the outside world, so even correct code can fail. Windows gives PermissionError for a folder. Note the last row: an undecodable file is NOT an OSError; it is a ValueError through UnicodeError. Many \"not found\" errors are a wrong folder or hidden extensions (sales.txt.txt): turn on File name extensions in Explorer."
+    },
+    {
+     "type": "code",
+     "tag": "3.8 · Worked example",
+     "title": "load_marks.py: a clear message for each problem",
+     "code": "def load_marks(filename):\n    try:\n        with open(filename, encoding=\"utf-8\") as f:\n            marks = [int(line) for line in f]\n    except FileNotFoundError:\n        print(f\"{filename}: not found, check the name and folder\")\n    except OSError as e:\n        print(f\"{filename}: cannot open, {e.strerror}\")\n    except UnicodeDecodeError:\n        print(f\"{filename}: not a UTF-8 text file\")\n    except ValueError as e:\n        print(f\"{filename}: {e}\")\n    else:\n        return marks\n    return []\n\nfor name in [\"good.txt\", \"mark.txt\", \"photo.jpg\", \"word.txt\"]:\n    print(load_marks(name))",
+     "highlight": [
+      5,
+      7,
+      9,
+      11
+     ],
+     "notes": "~4 min. Run make_tests.py first (in the notes): good.txt holds 78 and 92, word.txt holds 78 and absent, photo.jpg holds the three bytes a real JPEG starts with. The docstring is left out here. Child before parent, twice: FileNotFoundError before OSError, UnicodeDecodeError before ValueError. else returns the marks only when everything worked. Misconception: \"If I check that the file exists first, I do not need try.\" It can be deleted or locked between the check and open()."
+    },
+    {
+     "type": "table",
+     "tag": "3.8 · load_marks.py output",
+     "title": "Four test files, four results",
+     "mono": [
+      0
+     ],
+     "headers": [
+      "File",
+      "Printed",
+      "Returns"
+     ],
+     "rows": [
+      [
+       "good.txt",
+       "(nothing)",
+       "[78, 92]"
+      ],
+      [
+       "mark.txt",
+       "mark.txt: not found, check the name and folder",
+       "[]"
+      ],
+      [
+       "photo.jpg",
+       "photo.jpg: not a UTF-8 text file",
+       "[]"
+      ],
+      [
+       "word.txt",
+       "word.txt: invalid literal for int() with base 10: 'absent'",
+       "[]"
+      ]
+     ],
+     "notes": "~2 min. Ask for each file which clause ran before showing the figure. mark.txt does not exist: FileNotFoundError. photo.jpg: UnicodeDecodeError, not an OSError. word.txt: int(\"absent\") raises ValueError inside the list comprehension."
+    },
+    {
+     "type": "diagram",
+     "tag": "3.8 · Figure 3.8",
+     "title": "Which clause of load_marks() runs",
+     "mermaid": "flowchart TD\n  A[open and read] --> B{Exception?}\n  B -->|none| C[else: return marks]\n  B -->|file missing| D[FileNotFoundError]\n  B -->|other system problem| E[OSError]\n  B -->|not UTF-8| F[UnicodeDecodeError]\n  B -->|not a number| G[ValueError]\n  D --> H[Return empty list]\n  E --> H\n  F --> H\n  G --> H",
+     "caption": "Figure 3.8: OSError also covers a locked file or a folder.",
+     "notes": "~1 min. Ask: why would the UnicodeDecodeError clause never run if except ValueError came before it? (Keep the answer for the Session 5 starter.)"
+    },
+    {
+     "type": "concept",
+     "tag": "3.8 · Demo",
+     "title": "The locked file",
+     "split": 0.38,
+     "points": [
+      "Open a **copy** of a CSV in Excel",
+      "A program opens it with `\"a\"`",
+      "Expect a **PermissionError**",
+      "Caught by `except OSError`: it is a child",
+      "Never test with `\"w\"`"
+     ],
+     "code": "try:\n    with open(\"marks.csv\", \"a\", encoding=\"utf-8\") as f:\n        f.write(\"Ram,64\\n\")\nexcept OSError as e:\n    print(type(e).__name__, \"|\", e.strerror)",
+     "notes": "~3 min. The PermissionError from an Excel lock was checked against documentation only; another spreadsheet program may behave differently. If the file is not locked, \"w\" would empty it, so use \"a\". If it does not work, run locked.py from the guide's Common sticking points (a read-only file gives PermissionError | Permission denied); show it, do not teach os.chmod."
+    },
+    {
+     "type": "activity",
+     "tag": "In-class activity · Groups of four",
+     "title": "Attack the program",
+     "mode": "groups",
+     "minutes": 20,
+     "steps": [
+      "Both pairs: a working `sales_report.py`, in a **copy** of the folder",
+      "**Attack (8 min):** make a bad `sales.txt` for the other pair",
+      "Goal: a crash, or a wrong total **with no message**",
+      "Write down what you expect before running",
+      "**Record (3 min):** attack, result, kind on the board",
+      "**Defend (9 min):** repair against at least two attacks"
+     ],
+     "notes": "~20 min. Results with first line momo,1800: delete sales.txt → FileNotFoundError, stops (outside the inner try). A picture renamed sales.txt → UnicodeDecodeError, stops (not an OSError). tea,1,800 → Line 2 skipped (already handled). tea,-500 → Total: Rs 1300, no message. ,500 → Total: Rs 2300, no message. The last two are the best attacks: Python sees nothing wrong, so the program must raise its own error (3.4). Repair (sales_safe.py in the guide): inside the inner try, if item == \"\" or amount < 0: raise ValueError(\"bad item or amount\"); wrap the with in an outer try with except OSError (e.strerror) and except UnicodeDecodeError, and print the total in else. With momo,1800 / tea,-500 / ,500 it prints Line 2 skipped, Line 3 skipped, Total: Rs 1800. Ask: why two try statements? The inner one saves the loop from one bad line; the outer one is for problems with the whole file."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "`\"a\"` adds at the end; it never adds `\\n`",
+      "Update: read all, change, write all with `\"w\"`",
+      "Most file problems are **OSErrors**",
+      "UnicodeDecodeError is a **ValueError**",
+      "Specific clauses first, `OSError` after"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Put in order: open with `\"w\"`, change the data, read the file.",
+      "Is a PermissionError caught by `except OSError`? Why?"
+     ],
+     "answers": [
+      "Read the file, change the data, open with `\"w\"`.",
+      "Yes: PermissionError is a child of OSError."
+     ],
+     "notes": "~4 min. Collect the slips."
+    }
+   ]
+  },
+  {
+   "title": "The with statement, and unit review",
+   "topics": "3.9",
+   "objectives": [
+    "Explain how `with` closes a file even after an error",
+    "Write a small context manager",
+    "Find and repair the faults in a file program"
+   ],
+   "notes": "Session 5 of 5 (60 min, lab). If you run late, cut lab_door.py. Set the assignment (Attendance register) at the end.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "3.8 · Check yourself",
+     "minutes": 5,
+     "questions": [
+      "Why would the UnicodeDecodeError clause in `load_marks()` never run if `except ValueError` came before it?"
+     ],
+     "answers": [
+      "UnicodeDecodeError is a descendant of ValueError, so `except ValueError` matches first and prints a confusing message about bytes."
+     ],
+     "notes": "~5 min. Alone, then take answers. Point at Figure 3.3: ValueError → UnicodeError → UnicodeDecodeError."
+    },
+    {
+     "type": "bigidea",
+     "tag": "3.9 · Definitions",
+     "title": "with and the context manager",
+     "statement": "The **`with`** statement runs a block with a resource, such as an open file, and **always cleans up** when the block ends.",
+     "sub": "A **context manager** has `__enter__()` (start, gives the value after `as`) and `__exit__()` (end, error or not). A file's `__exit__()` closes it.",
+     "notes": "~2 min. Hook: an exception strikes before f.close(). The file stays open, the last lines may not be saved, and Windows may refuse to delete it. How can you be sure it closes?"
+    },
+    {
+     "type": "code",
+     "tag": "3.9 · Long way, short way",
+     "title": "two_ways.py: with is a short try/finally",
+     "code": "f = open(\"note.txt\", \"w\", encoding=\"utf-8\")\ntry:\n    f.write(\"Lab on Sunday\\n\")\nfinally:\n    f.close()\n\nwith open(\"note.txt\", \"a\", encoding=\"utf-8\") as g:\n    g.write(\"Bring your ID card\\n\")\nprint(f.closed, g.closed)",
+     "highlight": [
+      4,
+      5,
+      7
+     ],
+     "callouts": [
+      "Output: `True True`",
+      "`with` replaces the **`finally`** that closes",
+      "It does not replace `except`"
+     ],
+     "notes": "~3 min. You have used with since Python I. Ask: which part of a try statement does with replace? (the finally block that closes the file)."
+    },
+    {
+     "type": "code",
+     "tag": "3.9 · Worked example",
+     "title": "with_error.py: closed even after an error",
+     "code": "try:\n    with open(\"bill.txt\", \"w\", encoding=\"utf-8\") as f:\n        f.write(\"momo,180\\n\")\n        f.write(35)\nexcept TypeError as e:\n    print(\"Error:\", e)\nprint(\"Closed?\", f.closed)\nwith open(\"bill.txt\", encoding=\"utf-8\") as f:\n    print(\"Saved:\", f.read(), end=\"\")",
+     "highlight": [
+      4,
+      5,
+      7
+     ],
+     "callouts": [
+      "`Error: write() argument must be str, not int`",
+      "`Closed? True`",
+      "`Saved: momo,180`"
+     ],
+     "notes": "~4 min. The second write() raises TypeError, so the block ends early. with closes the file first, which saves the first line to the disk. The exception then propagates to the except outside the with."
+    },
+    {
+     "type": "diagram",
+     "tag": "3.9 · Figure 3.9",
+     "title": "What with does",
+     "mermaid": "flowchart LR\n  A[__enter__ runs] --> B[Run the block]\n  B --> C{Exception?}\n  C -->|No| D[__exit__ closes file]\n  C -->|Yes| E[__exit__ closes file]\n  D --> F[Continue after with]\n  E --> G[Exception propagates]",
+     "caption": "Figure 3.9: with cleans up; it does not handle the error.",
+     "notes": "~3 min. Misconception: \"with open(...) handles the exception, so I do not need try.\" It only cleans up; without an except the program still stops. Key idea: with guarantees cleanup, try/except handles the error; a reliable file program uses both."
+    },
+    {
+     "type": "code",
+     "tag": "ConcepTest 4 · Vote 1",
+     "title": "What happens?",
+     "code": "with open(\"t.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"momo\\n\")\n    int(\"x\")\nprint(\"saved\")",
+     "callouts": [
+      "**A.** `saved` is printed; the file holds `momo`",
+      "**B.** The program stops with a ValueError; the file holds `momo`",
+      "**C.** The program stops; the file is empty",
+      "**D.** The program stops; the file stays open"
+     ],
+     "notes": "~2 min. What happens? Students read the code alone and vote with fingers (1 = A ... 4 = D). Do not show the answer. Then pairs discuss for 2 minutes and try to convince each other."
+    },
+    {
+     "type": "question",
+     "tag": "ConcepTest 4",
+     "question": "Vote again: what happens?",
+     "options": [
+      "`saved` is printed; the file holds `momo`",
+      "The program stops with a ValueError; the file holds `momo`",
+      "The program stops; the file is empty",
+      "The program stops; the file stays open"
+     ],
+     "answer": "B",
+     "explain": "`with` closes the file, so `momo` is saved, but it does not handle the ValueError.",
+     "notes": "~3 min. Re-vote after the pair discussion (code on the previous slide), then show the answer. A: thinks with handles the exception. C: thinks an error cancels what was written. D: thinks close() is skipped, as it would be without with."
+    },
+    {
+     "type": "activity",
+     "tag": "3.9 · Your own context manager",
+     "title": "lab_door.py: write the six lines first",
+     "mode": "individual",
+     "minutes": 5,
+     "code": "class LabDoor:\n    def __enter__(self):\n        print(\"Unlock the lab\")\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"Lock the lab, error:\", exc)\n\nwith LabDoor():\n    print(\"Class in progress\")\ntry:\n    with LabDoor():\n        int(\"ten\")\nexcept ValueError:\n    print(\"Handled outside\")",
+     "task": "Write the six output lines in order. Then run it.",
+     "notes": "~5 min. __exit__ receives three values about the exception, all None if there was none. Students write the order first, then run it. Output on the next slide."
+    },
+    {
+     "type": "code",
+     "tag": "3.9 · lab_door.py output",
+     "title": "__exit__ runs, error or not",
+     "code": "Unlock the lab\nClass in progress\nLock the lab, error: None\nUnlock the lab\nLock the lab, error: invalid literal for int() with base 10: 'ten'\nHandled outside",
+     "highlight": [
+      3,
+      5,
+      6
+     ],
+     "notes": "~3 min. No error: exc is None. Error: __exit__ still runs. Our __exit__ returns nothing, so the exception continues to the except outside. If __exit__ returns True, the exception is stopped there; a file object never does this. One with can open two files: with open(a, ...) as src, open(b, \"w\", ...) as dst: (copy_upper.py \"Your turn\")."
+    },
+    {
+     "type": "activity",
+     "tag": "Practice Q13 · Pairs",
+     "title": "The junior's roll_add.py: find five problems",
+     "mode": "pairs",
+     "minutes": 13,
+     "code": "# roll_add.py - buggy version\nname = input(\"Name: \")\nmarks = input(\"Marks: \")\ntry:\n    f = open(\"class_marks.txt\", \"w\")\n    f.write(name + \",\" + int(marks))\n    f.close()\nexcept Exception:\n    print(\"File error\")\nexcept ValueError:\n    print(\"Marks must be a number\")",
+     "steps": [
+      "The file never has marks; it always prints `File error`",
+      "Find **five** problems and explain each",
+      "Repair it: reject marks outside 0 to 100 with `raise`",
+      "Run: `सीता` 85, `Ram` `abc`, `Hari` 120"
+     ],
+     "notes": "~13 min. Problems: (1) name + \",\" + int(marks) adds a str and an int: TypeError on every valid run, so nothing is written. (2) \"w\" empties the class file every run; use \"a\". (3) except Exception first catches the ValueError too; the second clause never runs and abc gives File error. (4) except Exception hides the real cause: a TypeError reported as a file error. (5) no encoding: a Nepali name raises UnicodeEncodeError on Windows before Python 3.15. (6) if write() fails, close() is skipped; with would close it. (7) no \\n, records joined on one line."
+    },
+    {
+     "type": "code",
+     "tag": "Practice Q13 · One repair",
+     "title": "roll_add_fixed.py: check first, then append",
+     "code": "# roll_add_fixed.py - check first, then append one record\ntry:\n    name = input(\"Name: \")\n    marks = int(input(\"Marks: \"))\n    if not 0 <= marks <= 100:\n        raise ValueError(f\"{marks} is not from 0 to 100\")\n    with open(\"class_marks.txt\", \"a\", encoding=\"utf-8\") as f:\n        f.write(f\"{name},{marks}\\n\")\nexcept ValueError as e:\n    print(\"Not saved:\", e)\nexcept OSError as e:\n    print(\"File problem:\", e.strerror)\nelse:\n    print(\"Saved\")",
+     "highlight": [
+      4,
+      6,
+      7
+     ],
+     "notes": "~4 min. Sample runs: सीता, 85 → Saved. Ram, abc → Not saved: invalid literal for int() with base 10: 'abc'. Hari, 120 → Not saved: 120 is not from 0 to 100. class_marks.txt then holds only सीता,85. Part (c): the marks are converted and checked before the file is opened, so bad input never reaches the file. \"a\" keeps every old record, and with closes the file so the new record is saved."
+    },
+    {
+     "type": "table",
+     "tag": "Exam preview · Q7 (5 marks)",
+     "title": "Marking points: the four parts of try",
+     "headers": [
+      "Marking point",
+      "Marks"
+     ],
+     "rows": [
+      [
+       "Purpose of each of the four parts (½ each)",
+       "2"
+      ],
+      [
+       "Correct order and syntax",
+       "½"
+      ],
+      [
+       "Working example",
+       "1"
+      ],
+      [
+       "Blocks that run: success, handled, unhandled",
+       "1½"
+      ]
+     ],
+     "lead": "Q7: Explain the `try` statement with all four parts, with an example.",
+     "notes": "~4 min. The model answer in \"Answers\" uses fare.py: \"3\" runs try, else, finally; \"three\" runs except and finally; \"0\" gives a ZeroDivisionError no clause matches, so finally prints Done and the exception propagates. Ask: which marking point do students lose most often? The unhandled case."
+    },
+    {
+     "type": "table",
+     "tag": "Exam preview · Q11 (10 marks)",
+     "title": "Marking points: exception handling",
+     "headers": [
+      "Marking point",
+      "Marks"
+     ],
+     "rows": [
+      [
+       "Syntax errors, exceptions, logic errors, with examples",
+       "2"
+      ],
+      [
+       "`try`/`except`, several clauses and the tuple form",
+       "2"
+      ],
+      [
+       "Order: first match wins, child before parent, reason",
+       "2"
+      ],
+      [
+       "`raise`, custom class inheriting from `Exception`",
+       "2"
+      ],
+      [
+       "Program with data in the exception, and its output",
+       "2"
+      ]
+     ],
+     "notes": "~4 min. The model answer uses library.py: BookLimitError stores extra = asked - limit; \"6\" gives Refused: asked for 6, limit is 4 / Put back 2. A 10-mark answer needs a program with its output, not only definitions."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "`with` always closes the file",
+      "`with` does **not** handle the exception",
+      "Context manager: `__enter__` and `__exit__`",
+      "Reliable file code: `try` + `with` + UTF-8",
+      "Check data **before** opening with `\"w\"` or `\"a\"`"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "An exception happens inside a `with open(...)` block. Is the file closed? Does the program continue?",
+      "Why should you always write `encoding=\"utf-8\"`?"
+     ],
+     "answers": [
+      "Closed; it stops unless there is a handler.",
+      "Older Windows defaults such as cp1252 have no Nepali letters; UTF-8 stores every language, so the program works the same everywhere."
+     ],
+     "notes": "~4 min. Collect the slips. Set the assignment \"Attendance register\" (teacher guide)."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "score": 8.5,
+ "verdict": "PASS",
+ "issues": [
+  {
+   "severity": "major",
+   "where": "Session 1, slide 'fee_call.py: the error is two calls deep' (+ traceback activity)",
+   "problem": "The notes' first comment line was dropped, so the code's line numbers (return at 2, Ram call at 8) disagree with the traceback on the next slide (lines 3, 6, 9). The pair task asks 'Which line failed? Which line is guilty?', so students get contradictory numbers.",
+   "fix": "Restore '# fee_call.py - the error happens two calls deep' as line 1 and highlight lines 3 and 9.",
+   "fixed": true
+  },
+  {
+   "severity": "minor",
+   "where": "Session 3, Figure 3.6 diagram slide",
+   "problem": "Drawn LR instead of the notes' TD: small labels and crossing back-edges, hard to read from the back of a lab.",
+   "fix": "Use the notes' TD direction. NOT DONE: tried TD; the builder then shrinks the diagram to 45-48% (FIT warning), worse than LR. Kept the maker's LR layout, which builds without FIT problems and is readable on the projector.",
+   "fixed": false
+  },
+  {
+   "severity": "minor",
+   "where": "Session 1, Figure 3.2 diagram slide",
+   "problem": "Drawn LR instead of the notes' TD; node text is small.",
+   "fix": "Use the notes' TD direction. NOT DONE: tried TD; the builder then shrinks the diagram to 45-48% (FIT warning), worse than LR. Kept the maker's LR layout, which builds without FIT problems and is readable on the projector.",
+   "fixed": false
+  },
+  {
+   "severity": "minor",
+   "where": "Session 5, ConcepTest 4 (vote and question slides)",
+   "problem": "Option B shortened to 'Stops with a ValueError...'; the guide's wording is 'The program stops with a ValueError...' (rubric: ConcepTests word for word).",
+   "fix": "Use the guide's exact option texts. Done on both the Vote 1 callouts and the question slide.",
+   "fixed": true
+  },
+  {
+   "severity": "minor",
+   "where": "handouts/unit-03.fillin.md, Session 1 item 5 and Session 3 item 1",
+   "problem": "Blank lines for long answers wrap inside narrow table columns, leaving a stray second underline on the student sheet.",
+   "fix": "Set relative column widths with dash rows over 72 chars (S1 call table, S3 mode table) and shortened the S3 blanks to the notes' 'truncates it' / 'keeps it'. Both copies stay 1 page per session.",
+   "fixed": true
+  },
+  {
+   "severity": "minor",
+   "where": "handouts/unit-03.summary.md, Exam checklist",
+   "problem": "'write a custom exception with a list ... and clean a CSV' is cryptic without the question numbers.",
+   "fix": "Name the practice questions (Q8, Q10, etc.) in each line.",
+   "fixed": true
+  }
+ ],
+ "rescore_note": "First verdict was PASS, so no rescore is required. After the fixes the score would be 9."
+}
