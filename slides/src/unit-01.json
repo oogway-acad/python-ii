@@ -1,0 +1,1642 @@
+{
+ "unit": 1,
+ "notes": "Unit 1: Python Fundamentals Review. Six sessions of 60 minutes. A brisk review of Python I with two new parts that get about half the time: string methods in depth (1.3, Sessions 2 and 3) and output formatting (1.5, Session 4). If you run late, cut the 1.2 recall and the 1.12 table, not the typing in 1.3 and 1.5.",
+ "map_notes": "Show the plan: Session 1 how Python runs and the four structures; Sessions 2 to 4 strings, input/output and formatting (the new parts); Sessions 5 and 6 operators, flow, if and loops. The canteen bill is the thread through the unit.",
+ "sessions": [
+  {
+   "title": "How Python runs; data structures",
+   "topics": "1.1, 1.2",
+   "objectives": [
+    "Explain compiler, bytecode and PVM",
+    "Tell a SyntaxError from a runtime error",
+    "Choose a list, tuple, set or dict and justify it"
+   ],
+   "notes": "Session 1 of 6 (60 min, classroom). The class has finished Python I: this unit is mostly recall, plus two new parts, string methods (1.3) and formatting (1.5). Language tips for the board: Mutable = can be changed. Slice = a piece of a string. Substring = a string inside another. Iterate = go through one by one. Width = the minimum number of characters.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Before you start",
+     "questions": [
+      "A user types `25` at `age = input(\"Age: \")`. What is the type of `age`, and how do you get the number 25?",
+      "Which values does `range(1, 10, 3)` produce?",
+      "Which can you change after you create it: a list, a tuple, a string?"
+     ],
+     "answers": [
+      "`age` is the string \"25\": input() always returns a str. Use int(age) or int(input(\"Age: \")).",
+      "1, 4, 7. The next value, 10, is the stop and is not included.",
+      "Only the list. Tuples and strings are immutable."
+     ],
+     "notes": "~8 min. On paper, alone, from memory; then compare with a neighbour and take answers from the room. Note who struggles with Q1: input() returning a string comes back in Session 3.",
+     "minutes": 8
+    },
+    {
+     "type": "diagram",
+     "title": "From a canteen bill to windows and databases",
+     "tag": "The big picture · Figure 1.1",
+     "mermaid": "mindmap\n  root((Unit 1))\n    Values\n      Types and structures\n      Strings\n    Input and output\n      input and print\n      Formatting\n    Operators\n    Program flow\n      Indentation\n      if and match\n      Loops\n      break and continue",
+     "caption": "Figure 1.1: Concept map of Unit 1. New this time: string methods (1.3) and formatting (1.5).",
+     "notes": "~4 min. Hook: the college canteen wants a program that reads an order, adds VAT and prints a neat bill with the rupees in columns. Later: a window with buttons (Unit 5) and a database of orders (Unit 6). All are built from this unit's basics. Most of the map is review; slow down for strings and formatting."
+    },
+    {
+     "type": "bigidea",
+     "title": "Two parts of Python run your script",
+     "tag": "1.1 · Definitions",
+     "statement": "The **compiler** checks the grammar of the **whole file** and turns it into **bytecode**. The **Python Virtual Machine (PVM)** runs the bytecode.",
+     "sub": "A **script** is a Python program saved in a `.py` file. Python: high-level, interpreted, by Guido van Rossum, 1991.",
+     "notes": "~3 min. Ask: what happens when you run a .py file? Features to name quickly: readable syntax (indentation, not braces), dynamically typed (the type belongs to the value), large standard library (sqlite3, socket, tkinter come with Python). Python 2 ended on 1 January 2020; all code is Python 3."
+    },
+    {
+     "type": "diagram",
+     "title": "How Python runs a script",
+     "tag": "1.1 · Figure 1.2",
+     "mermaid": "flowchart TB\n  B[Compiler reads the whole .py file]\n  B -->|grammar error| E[SyntaxError:<br>nothing runs]\n  B --> C[Bytecode]\n  C --> D[PVM]\n  D --> F[Output or<br>runtime error]",
+     "caption": "Figure 1.2: a grammar error stops everything; a runtime error appears only when the PVM reaches its line.",
+     "notes": "~2 min. Trace the two paths with your finger. The compiler reads the whole file first. A runtime error, such as a TypeError, appears only when the PVM reaches the bad line."
+    },
+    {
+     "type": "compare",
+     "title": "Predict: what does each script print?",
+     "tag": "1.1 · Worked example",
+     "left": {
+      "heading": "start.py",
+      "code": "print(\"Start of bill\")\ntotal = 540\nprint(\"Total:\", total"
+     },
+     "right": {
+      "heading": "bill_error.py",
+      "code": "print(\"Start of bill\")\nplates = 3\nprint(\"Total: Rs \" + plates * 180)\nprint(\"Thank you\")"
+     },
+     "notes": "~3 min. Each script has one mistake (the file's first line is a comment, so the bad lines are line 4). Students write their prediction before you run anything: does 'Start of bill' appear? Take a quick show of hands for each script. Then run both on the projector."
+    },
+    {
+     "type": "compare",
+     "title": "Grammar error or runtime error?",
+     "tag": "1.1 · Worked example",
+     "left": {
+      "heading": "start.py: SyntaxError",
+      "points": [
+       "Nothing runs, not even line 2",
+       "`SyntaxError: '(' was never closed`",
+       "The compiler checks the whole file first"
+      ]
+     },
+     "right": {
+      "heading": "bill_error.py: runtime error",
+      "points": [
+       "`Start of bill` prints first",
+       "Line 4: `TypeError: can only concatenate str (not \"int\") to str`",
+       "The program stops there"
+      ]
+     },
+     "notes": "~4 min. The error report is a traceback: read its last line first; the File line gives the line number. Misconception: 'Python is interpreted, so a typo on line 50 lets lines 1 to 49 run first.' True only for runtime errors. Key idea: grammar errors stop everything; runtime errors stop the program at their line."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (1.1)",
+     "mode": "pairs",
+     "minutes": 6,
+     "steps": [
+      "A script has 20 lines. Line 15 is `if x > 3` (no colon). How many lines run? Explain.",
+      "Line 15 of another script is `print(10 / 0)`. Which lines run now? Explain the difference."
+     ],
+     "notes": "~6 min. Pairs, then take answers. 1: none. The missing colon is a SyntaxError; Python compiles the whole file before running it. 2: lines 1 to 14 run, then line 15 raises ZeroDivisionError, a runtime error, and the program stops."
+    },
+    {
+     "type": "warning",
+     "title": "Never name a file after a standard module",
+     "tag": "Warning · File names",
+     "wrong": {
+      "text": "Cause: your own `email.py` (or `random.py`, `string.py`, `trace.py`, `calendar.py`) in the same folder as `web.py`.",
+      "code": "# web.py\nimport urllib.request\nprint(\"ready\")\n\n# fails with:\nModuleNotFoundError: No module named\n'email.parser'; 'email' is not a package"
+     },
+     "right": {
+      "text": "Use names like `make_email.py` and `trace_even.py`. A strange error inside Python's own files? First ask: **what are the file names in your folder?** Rename the file to repair it."
+     },
+     "notes": "~5 min. Live demo in an empty folder: save email.py with print(\"My email program\"), then run web.py. It prints 'My email program', then a long traceback ending in the ModuleNotFoundError. web.py never mentions email: a library module needed it and found the student's file first. A random.py in the folder breaks random.randint(1, 6) elsewhere with an AttributeError. Unit 2 (2.14) explains why."
+    },
+    {
+     "type": "activity",
+     "title": "Recall: list, tuple, set, dict",
+     "mode": "pairs",
+     "minutes": 6,
+     "steps": [
+      "Draw a table: list, tuple, set, dict across the top",
+      "Rows: literal, keeps order, access by, mutable, duplicates",
+      "Fill it from memory; then compare with the next slide"
+     ],
+     "notes": "~6 min. Pairs, no notes open. Remind them: a data type is a kind of value (int); a data structure organises many values together. Mutable = can be changed after it is created. Walk round and note which cells are wrong most often."
+    },
+    {
+     "type": "table",
+     "title": "Four built-in data structures",
+     "tag": "1.2 · Compare",
+     "headers": [
+      "Criterion",
+      "list",
+      "tuple",
+      "set",
+      "dict"
+     ],
+     "rows": [
+      [
+       "Literal",
+       "`[78, 65, 90]`",
+       "`(27.7, 85.3)`",
+       "`{5, 7, 12}`",
+       "`{\"momo\": 180}`"
+      ],
+      [
+       "Keeps order",
+       "yes",
+       "yes",
+       "no",
+       "yes (3.7+)"
+      ],
+      [
+       "Access by",
+       "index",
+       "index",
+       "`in` only",
+       "key"
+      ],
+      [
+       "Mutable",
+       "yes",
+       "**no**",
+       "yes",
+       "yes"
+      ],
+      [
+       "Duplicates",
+       "allowed",
+       "allowed",
+       "**removed**",
+       "keys unique"
+      ]
+     ],
+     "caption": "`point[0] = 28.0` on a tuple: TypeError. `{12, 5, 12, 7}` gives `{12, 5, 7}`.",
+     "notes": "~3 min. Pairs check their tables against this one. Show the two >>> lines in the caption: a tuple does not support item assignment; the duplicate 12 in a set disappears. Never rely on the order in which a set prints. The simple types int, float, complex, bool, str and NoneType are all immutable."
+    },
+    {
+     "type": "warning",
+     "title": "`{}` is not an empty set",
+     "tag": "1.2 · Common mistake",
+     "wrong": {
+      "text": "\"`{}` makes an empty set\", because `{5, 7}` is a set. And `(5)` is a one-item tuple."
+     },
+     "right": {
+      "text": "`type({})` is `dict`; an empty set is `set()`. `(5)` is just the int 5; a one-item tuple needs a comma: `(5,)`."
+     },
+     "notes": "~3 min. Ask the class first: what is type({})? Take guesses, then show it at >>> if a PC is at hand. Then type((5)) and type((5,))."
+    },
+    {
+     "type": "code",
+     "title": "Choosing structures for a canteen order",
+     "tag": "1.2 · Worked example",
+     "code": "menu = {\"veg momo\": 150, \"chicken momo\": 180,\n        \"milk tea\": 35}\norder = [\"chicken momo\", \"milk tea\", \"milk tea\"]\ntotal = 0\nfor item in order:\n    total += menu[item]\nprint(\"Items:\", len(order))\nprint(\"Total: Rs\", total)",
+     "highlight": [
+      1,
+      3,
+      6
+     ],
+     "callouts": [
+      "Menu: looked up by name → **dict**",
+      "Order: in sequence, tea twice → **list**",
+      "Output: `Items: 3`, `Total: Rs 250`",
+      "A set would keep one tea: wrong bill"
+     ],
+     "notes": "~4 min. order.py (the notes' version has a comment line first). Ask before showing the callouts: menu prices? one order? the canteen's location (latitude, longitude), never changing? (tuple) students who ordered today, each once? (set). 180 + 35 + 35 = 250. Key idea: choose by the question you will ask: which position? (list or tuple), is it there? (set), what value goes with this key? (dict)."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: a library",
+     "mode": "pairs",
+     "minutes": 4,
+     "steps": [
+      "(a) Copies per book title: a look-up by title, so a **dict**",
+      "(b) ISBNs borrowed today, each once: which structure?",
+      "(c) Opening hours `(\"09:00\", \"17:00\")`, never changing: which?",
+      "Give a reason for each choice"
+     ],
+     "notes": "~4 min. Pairs. (b) a set: each ISBN once, and the question is 'has this book been borrowed today?'. (c) a tuple: two values in a fixed order that never change."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "Compiler checks the **whole file**, then the **PVM** runs bytecode",
+      "SyntaxError: nothing runs. Runtime error: stops at its line",
+      "Never name a file `email.py`, `random.py`, …",
+      "list ordered, mutable; tuple fixed; set unique; dict key → value",
+      "`{}` is an empty **dict**; use `set()`"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Line 10 of a 10-line script has a missing bracket. How many lines run?",
+      "Which structure suits a price list looked up by name?"
+     ],
+     "answers": [
+      "None: a SyntaxError stops the whole script before line 1 runs.",
+      "A dict."
+     ],
+     "notes": "~4 min. Collect the slips and read them before Session 2."
+    }
+   ]
+  },
+  {
+   "title": "Slicing and string methods",
+   "topics": "1.3",
+   "objectives": [
+    "Index and slice a string, forwards and backwards",
+    "Explain why strings are immutable",
+    "Clean, search and test text with string methods"
+   ],
+   "notes": "Session 2 of 6 (60 min, lab). New material: spend the time on typing at >>>. Every student predicts first, then types.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Before you start",
+     "questions": [
+      "What is printed by `len({3, 3, 4, 4, 4})`? Explain.",
+      "What goes wrong if you store a customer's order in a set?"
+     ],
+     "answers": [
+      "2. A set keeps only unique items, so {3, 3, 4, 4, 4} is {3, 4}.",
+      "A set has no order and removes duplicates: two cups of tea become one (a wrong bill), and the order is lost."
+     ],
+     "notes": "~5 min. Alone on paper, then compare with a neighbour. These are 1.2 'Check yourself' Q2 and Q3."
+    },
+    {
+     "type": "table",
+     "title": "Every character has two indexes",
+     "tag": "1.3 · Indexing",
+     "headers": [
+      "Character",
+      "P",
+      "o",
+      "k",
+      "h",
+      "a",
+      "r",
+      "a"
+     ],
+     "rows": [
+      [
+       "Index",
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5",
+       "6"
+      ],
+      [
+       "Negative index",
+       "-7",
+       "-6",
+       "-5",
+       "-4",
+       "-3",
+       "-2",
+       "-1"
+      ]
+     ],
+     "lead": "`city = \"Pokhara\"`. A **slice** `s[start:stop:step]` runs from `start` up to, but not including, `stop`.",
+     "notes": "~3 min. Definitions: a string is an immutable sequence of Unicode characters. An index is the position number of one character, from 0 at the left; negative indexes count from the right, starting at -1. A slice is a new string. Keep this table on screen or on the board for the next slides."
+    },
+    {
+     "type": "table",
+     "title": "Predict, then type at >>>",
+     "tag": "1.3 · Slicing",
+     "headers": [
+      "Expression",
+      "Result",
+      "Why"
+     ],
+     "mono": [
+      0,
+      1
+     ],
+     "reveal": true,
+     "rows": [
+      [
+       "city[0], city[-1]",
+       "('P', 'a')",
+       "first and last character"
+      ],
+      [
+       "city[0:4]",
+       "'Pokh'",
+       "indexes 0 to 3; 4 is not included"
+      ],
+      [
+       "city[:4], city[4:]",
+       "('Pokh', 'ara')",
+       "no start: from the beginning; no stop: to the end"
+      ],
+      [
+       "city[::2]",
+       "'Pkaa'",
+       "every second character"
+      ],
+      [
+       "city[::-1]",
+       "'arahkoP'",
+       "step -1 walks backwards"
+      ],
+      [
+       "city[2:100]",
+       "'khara'",
+       "a slice past the end: no error"
+      ],
+      [
+       "city[7]",
+       "IndexError",
+       "a single index past the end: error"
+      ]
+     ],
+     "notes": "~9 min. Students type city = \"Pokhara\" first. For each row: everyone writes the result, then types it, then you click to reveal. Point along the index table with your finger. Lists follow the same rules (Python I, Unit 5). Sticking point: '[5:2] should work backwards' - without a negative step the slice is empty."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (1.3): \"mandu\" two ways",
+     "mode": "individual",
+     "minutes": 5,
+     "steps": [
+      "With `s = \"Kathmandu\"`, write the slice that gives `\"mandu\"` with a **positive** start",
+      "Write it again with a **negative** start",
+      "Type both at `>>>` to check"
+     ],
+     "notes": "~5 min. Answer: s[4:] and s[-5:]. K a t h are indexes 0 to 3; m is index 4 and also index -5."
+    },
+    {
+     "type": "code",
+     "title": "Strings are immutable",
+     "tag": "1.3 · Immutable",
+     "code": ">>> city = \"pokhara\"\n>>> city[0] = \"P\"\nTypeError: 'str' object does not support item assignment\n>>> city = \"P\" + city[1:]\n>>> city\n'Pokhara'",
+     "highlight": [
+      2,
+      3,
+      4
+     ],
+     "notes": "~6 min. You cannot change a character in place; build a new string instead. Also recall the operators: \"Pokhara\" + \" Lakeside\" joins, \"-\" * 12 repeats, \"kha\" in \"Pokhara\" is True (in tests for a substring; case matters). Students type city[0] = \"P\" and see the error (the full traceback has two more lines; the last line is the error). Then the repair. For the same reason, every string method returns a new string and leaves the original alone: this is the key to the next slide."
+    },
+    {
+     "type": "question",
+     "tag": "ConcepTest 1",
+     "question": "What does this print?",
+     "code": "name = \"  sita \"\nname.strip().upper()\nprint(f\"[{name}]\")",
+     "options": [
+      "`[SITA]`",
+      "`[sita]`",
+      "`[  sita ]`",
+      "an error"
+     ],
+     "answer": "C",
+     "explain": "Methods return a **new** string. The result of line 2 is not stored, so Python throws it away; `name` is unchanged.",
+     "notes": "~5 min. Vote, pairs discuss for 2 minutes, vote again. A: believes methods change the string itself. B: believes strip() changes it but upper() does not. D: thinks a result that is not stored is an error; Python simply throws it away."
+    },
+    {
+     "type": "warning",
+     "title": "`name.upper()` does not change `name`",
+     "tag": "1.3 · Common mistake",
+     "wrong": {
+      "code": ">>> name = \"sita\"\n>>> name.upper()\n'SITA'\n>>> name\n'sita'"
+     },
+     "right": {
+      "text": "Assigning the result keeps the new string.",
+      "code": ">>> name = name.upper()\n>>> name\n'SITA'"
+     },
+     "notes": "~1 min. It is tempting because the method is called on name, but it returns a new string. A method is a function that belongs to a value and is called with a dot."
+    },
+    {
+     "type": "code",
+     "title": "Methods that change case and clean",
+     "tag": "1.3 · String methods",
+     "code": ">>> name = \"  sita KUMARI   sharma \"\n>>> name.strip()\n'sita KUMARI   sharma'\n>>> name.strip().title()\n'Sita Kumari   Sharma'\n>>> name.split()\n['sita', 'KUMARI', 'sharma']\n>>> \"milk tea\".capitalize(), \"Milk Tea\".lower()\n('Milk tea', 'milk tea')\n>>> \"Milk Tea\".swapcase()\n'mILK tEA'\n>>> \"Rs 1,250\".replace(\",\", \"\")\n'Rs 1250'",
+     "highlight": [
+      4,
+      6
+     ],
+     "callouts": [
+      "`strip()` cleans the ends only",
+      "**Chaining**: `title()` works on what `strip()` returns",
+      "`split()` gives the words",
+      "`replace()` removes the comma"
+     ],
+     "notes": "~4 min. Students type each line, predicting first. Method chaining: name.strip().title() calls title() on the string that strip() returns. Note: strip() leaves the three spaces inside the name; split() deals with them (Session 3)."
+    },
+    {
+     "type": "table",
+     "title": "String methods by group",
+     "tag": "1.3 · Methods table",
+     "headers": [
+      "Group",
+      "Method",
+      "Result"
+     ],
+     "rows": [
+      [
+       "Case",
+       "`upper` `lower` `title` `capitalize` `swapcase`",
+       "letter case changed"
+      ],
+      [
+       "Cleaning",
+       "`strip` `lstrip` `rstrip`",
+       "spaces off: both ends / left / right"
+      ],
+      [
+       "Cleaning",
+       "`replace(old, new, count)`",
+       "`old` → `new` (first `count` times)"
+      ],
+      [
+       "Searching",
+       "`find(sub)` `index(sub)`",
+       "first position; missing: -1 / ValueError"
+      ],
+      [
+       "Searching",
+       "`count` `startswith` `endswith`",
+       "a count; True/False"
+      ],
+      [
+       "Testing",
+       "`isdigit` `isalpha` `isalnum` `isspace`",
+       "True if not empty and all fit"
+      ]
+     ],
+     "caption": "Call each with brackets: `name.upper()`.",
+     "notes": "~6 min. Give each pair one row. They try its methods at >>> and explain the row to the class in one sentence with an example. split(sep) and sep.join(strings) come in Session 3."
+    },
+    {
+     "type": "code",
+     "title": "Searching and testing",
+     "tag": "1.3 · String methods",
+     "code": ">>> \"chowmein\".find(\"mein\")\n4\n>>> \"chowmein\".find(\"x\")\n-1\n>>> \"chowmein\".index(\"x\")\nValueError: substring not found\n>>> \"2026\".isdigit(), \"20.5\".isdigit()\n(True, False)\n>>> \"Sita\".isalpha()\nTrue",
+     "highlight": [
+      4,
+      6,
+      8
+     ],
+     "callouts": [
+      "Missing: `find()` gives -1",
+      "Missing: `index()` raises ValueError",
+      "`\"20.5\"`: the dot is not a digit"
+     ],
+     "notes": "~4 min. Students type and predict each line. Ask: which one would you use if the text might not contain the substring? Leave the answer open: it is the starter of Session 3."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: mask a phone number",
+     "mode": "pairs",
+     "minutes": 7,
+     "steps": [
+      "Show only the first two and last two digits: `\"9841234567\"` → `98******67`.",
+      "Step 1: `phone[:2]` gives `\"98\"`",
+      "Step 2: the last two digits: a slice with a negative start",
+      "Step 3: make the six stars with `*`; join the three parts"
+     ],
+     "notes": "~7 min. One types, one reads; swap after the first try. Answer: phone[:2] + \"*\" * 6 + phone[-2:] gives 98******67. phone[-2:] is \"67\". Early finishers: make it work for any length with len(phone) - 4 stars (Practice Q10)."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "Index from 0 (left) or -1 (right); a slice excludes `stop`",
+      "`[::-1]` reverses; a slice past the end gives no error",
+      "Strings are **immutable**: build a new string",
+      "Every method **returns a new string**: `name = name.upper()`",
+      "`find()` gives -1; `index()` raises ValueError"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "With `s = \"Lalitpur\"`, what is `s[-3:]`?",
+      "Write one line that makes `city` upper case and keeps the result."
+     ],
+     "answers": [
+      "'pur'",
+      "city = city.upper()"
+     ],
+     "notes": "~4 min. Collect the slips. If many miss Q2, repeat ConcepTest 1's idea in the next starter."
+    }
+   ]
+  },
+  {
+   "title": "split and join; input and output",
+   "topics": "1.3, 1.4",
+   "objectives": [
+    "Use split() and join() to clean and rebuild text",
+    "Convert input() before calculating",
+    "Control print() with sep and end"
+   ],
+   "notes": "Session 3 of 6 (60 min, lab). Finish 1.3 with split() and join(), then the rules of input() and print().",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Before you start",
+     "questions": [
+      "You need the position of `\"@\"` in an email, and the email may not contain one. Would you use `find()` or `index()`? Why?"
+     ],
+     "answers": [
+      "find(). It returns -1 when \"@\" is missing, which you can test with if. index() would raise a ValueError and stop the program."
+     ],
+     "notes": "~5 min. 1.3 'Check yourself' Q3. Alone, then pairs; take two or three answers with reasons."
+    },
+    {
+     "type": "code",
+     "title": "split() gives a list; join() takes a list",
+     "tag": "1.3 · split and join",
+     "code": ">>> \"2026-12-15\".split(\"-\")\n['2026', '12', '15']\n>>> \"/\".join([\"2026\", \"12\", \"15\"])\n'2026/12/15'\n>>> \"ram  hari\".split()\n['ram', 'hari']\n>>> \"ram  hari\".split(\" \")\n['ram', '', 'hari']",
+     "highlight": [
+      3,
+      5,
+      7
+     ],
+     "callouts": [
+      "`join()` is called on the **separator**",
+      "`split()`: any run of spaces is one gap",
+      "`split(\" \")`: two spaces give `''`",
+      "`\"-\".join([1, 2])`: TypeError; items must be str"
+     ],
+     "notes": "~4 min. Students type each line, predicting first. Say: 'split gives a list, join takes a list. The separator does the joining, so it stands before the dot.'"
+    },
+    {
+     "type": "diagram",
+     "title": "split() and join() reverse each other",
+     "tag": "1.3 · Figure 1.3",
+     "mermaid": "flowchart TB\n  A[\"'2026-12-15'\"] -->|\"split('-')\"| B[\"['2026', '12', '15']\"]\n  B -->|\"'/'.join(...)\"| C[\"'2026/12/15'\"]",
+     "caption": "Figure 1.3: split('-') cuts at each dash; '/'.join(...) puts a slash between the pieces.",
+     "notes": "~2 min. Point at each arrow: string to list, list to string. The separator can change on the way back."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (1.3)",
+     "mode": "pairs",
+     "minutes": 4,
+     "steps": [
+      "Explain why `\"a,b,,c\".split(\",\")` gives four items, one of them empty.",
+      "Predict the list on paper",
+      "Type it at `>>>` to check",
+      "Explain the empty item in one sentence"
+     ],
+     "notes": "~4 min. 1.3 'Check yourself' Q2. Answer: split(\",\") cuts at every comma. Three commas give four pieces: \"a\", \"b\", \"\" (nothing between the two commas) and \"c\"."
+    },
+    {
+     "type": "code",
+     "title": "Building a college email from a messy name",
+     "tag": "1.3 · Worked example",
+     "code": "raw = \"  sita KUMARI   sharma \"\nparts = raw.split()\nfull_name = \" \".join(parts).title()\nuser = (parts[0] + \".\" + parts[-1]).lower()\nemail = user + \"@college.edu.np\"\nprint(full_name)\nprint(email)\nprint(\"Initials:\", parts[0][0].upper() + parts[-1][0].upper())\n\n# Output:\n# Sita Kumari Sharma\n# sita.sharma@college.edu.np\n# Initials: SS",
+     "highlight": [
+      2,
+      3,
+      4,
+      8
+     ],
+     "notes": "~5 min. Note the file name: make_email.py, never email.py (Session 1). split() drops all extra spaces and gives the words; \" \".join(parts) rebuilds the name with single spaces; title() fixes the capitals. parts[0] and parts[-1] are the first and last names, however many middle names there are. parts[0][0] indexes the list, then the string: the first letter of the first word."
+    },
+    {
+     "type": "activity",
+     "title": "Type it, run it, use your own name",
+     "mode": "individual",
+     "minutes": 8,
+     "steps": [
+      "Type `make_email.py` and run it; check the three lines",
+      "Change `raw` to your own name with a middle name, messy spaces and capitals",
+      "Does the email still use only first and last name? Why?",
+      "Extra: print the initials of **every** word"
+     ],
+     "notes": "~8 min. Walk round; check file names. Q3: parts[-1] is always the last word, so middle names are skipped. Extra: a loop adding w[0].upper() for each word (as in Practice Q10)."
+    },
+    {
+     "type": "diagram",
+     "title": "input() always returns a string",
+     "tag": "1.4 · Figure 1.4",
+     "mermaid": "flowchart LR\n  A[Keyboard] -->|input| B[str]\n  B -->|int or float| C[Number]\n  C --> D[Calculate]\n  D -->|print| E[Screen]",
+     "caption": "Figure 1.4: `input()` returns the typed line as a str, even for digits. Convert first: `int(\"12\")`, `float(\"4.5\")`.",
+     "notes": "~4 min. Input, process, output. Type conversion makes a value of one type from another. Misconception: input(\"Age: \") + 1 raises TypeError: can only concatenate str (not \"int\") to str. Convert first: int(input(\"Age: \")) + 1. Then print(value1, value2, ..., sep=\" \", end=\"\\n\"): sep is placed between values (a space by default), end after the last value (a newline by default)."
+    },
+    {
+     "type": "table",
+     "title": "sep goes between values, end after: predict",
+     "tag": "1.4 · sep and end",
+     "headers": [
+      "Code",
+      "Screen: the current line"
+     ],
+     "mono": [
+      0,
+      1
+     ],
+     "reveal": true,
+     "rows": [
+      [
+       "print(2026, 12, 15, sep=\"-\")",
+       "2026-12-15"
+      ],
+      [
+       "print(\"A\", \"B\", \"C\", sep=\"\")",
+       "ABC"
+      ],
+      [
+       "print(\"Loading\", end=\"\")",
+       "Loading"
+      ],
+      [
+       "print(\".\", end=\"\")",
+       "Loading."
+      ],
+      [
+       "print(\".\", end=\"\")",
+       "Loading.."
+      ],
+      [
+       "print(\" done\")",
+       "Loading.. done"
+      ],
+      [
+       "print()",
+       "(an empty line)"
+      ]
+     ],
+     "notes": "~6 min. Students write the screen output for each row, then you reveal it. end=\"\" keeps the next output on the same line; only print(\" done\") ends the line. A print() with nothing prints just the newline."
+    },
+    {
+     "type": "code",
+     "title": "Two numbers typed on one line",
+     "tag": "1.4 · Worked example",
+     "code": "# rect.py - two numbers typed on one line\nlength, width = input(\"Length and width (m): \").split()\narea = float(length) * float(width)\nprint(\"Area:\", area, \"square metres\")\n\n# Length and width (m): 4.5 3\n# Area: 13.5 square metres",
+     "highlight": [
+      2,
+      3
+     ],
+     "callouts": [
+      "`split()` cuts `\"4.5 3\"` into two strings",
+      "Multiple assignment: two names",
+      "`float()` converts each piece"
+     ],
+     "notes": "~3 min. The last two comment lines show a sample run. The pieces are still strings until float() converts them."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (1.4)",
+     "mode": "pairs",
+     "minutes": 4,
+     "steps": [
+      "A user types `4 5 6` at `a, b = input().split()`. What happens and why?",
+      "Predict on paper",
+      "Try it in `rect.py` with three numbers",
+      "Read the last line of the error"
+     ],
+     "notes": "~4 min. 1.4 'Check yourself' Q2. A ValueError: too many values to unpack (expected 2); Python 3.14 and newer add ', got 3'. split() gives three strings, but there are only two names on the left."
+    },
+    {
+     "type": "activity",
+     "title": "Practice Q10: id_card.py",
+     "mode": "pairs",
+     "minutes": 10,
+     "steps": [
+      "Read a messy full name and a mobile number",
+      "Print: clean name, initials, `98******67`",
+      "Two `input()` calls",
+      "Clean the name: `split()`, `\" \".join(...)`, `title()`",
+      "Initials: first letter of each word, in a loop",
+      "Mask: `phone[:2]`, stars, `phone[-2:]`"
+     ],
+     "notes": "~10 min. Pairs start now and finish at home. Sample run: '  ram bahadur THAPA ' and 9841234567 give Name: Ram Bahadur Thapa, Initials: RBT, Mobile: 98******67. For any length use \"*\" * (len(phone) - 4)."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "`split()` **gives** a list; `sep.join(list)` **takes** one",
+      "`split()` and `split(\" \")` differ on double spaces",
+      "`input()` returns a **str**: convert with `int()` / `float()`",
+      "`sep` goes between values; `end` goes after the last"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "What is `\"a-b-c\".split(\"-\")`?",
+      "What does `print(1, 2, sep=\"/\", end=\"!\")` show?"
+     ],
+     "answers": [
+      "['a', 'b', 'c']",
+      "1/2!"
+     ],
+     "notes": "~4 min. Collect the slips."
+    }
+   ]
+  },
+  {
+   "title": "Output formatting",
+   "topics": "1.5",
+   "objectives": [
+    "Write f-strings with width, alignment and fill",
+    "Format numbers with commas, decimals and %",
+    "Print an aligned bill; read str.format()"
+   ],
+   "notes": "Session 4 of 6 (60 min, lab). The second new part of the unit. Have the interactive page 'Format specification builder' (interactive/format-specification.html) open.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Before you start",
+     "questions": [
+      "Predict the exact output of `print(\"x\", \"y\", sep=\"\", end=\"!\")` followed by `print(\"z\")`."
+     ],
+     "answers": [
+      "xy!z. sep=\"\" puts nothing between x and y; end=\"!\" replaces the newline, so z follows on the same line."
+     ],
+     "notes": "~5 min. 1.4 'Check yourself' Q1. Alone, then pairs."
+    },
+    {
+     "type": "table",
+     "title": "Build one f-string in five steps",
+     "tag": "1.5 · f-strings",
+     "headers": [
+      "Step",
+      "Type at >>> (total = 3520)",
+      "Result"
+     ],
+     "mono": [
+      1,
+      2
+     ],
+     "reveal": true,
+     "rows": [
+      [
+       "1",
+       "\"Rs {total}\"",
+       "'Rs {total}'"
+      ],
+      [
+       "2",
+       "f\"Rs {total}\"",
+       "'Rs 3520'"
+      ],
+      [
+       "3",
+       "f\"Rs {total:.2f}\"",
+       "'Rs 3520.00'"
+      ],
+      [
+       "4",
+       "f\"Rs {total:,.2f}\"",
+       "'Rs 3,520.00'"
+      ],
+      [
+       "5",
+       "f\"Rs {total:>12,.2f}\"",
+       "'Rs     3,520.00'"
+      ]
+     ],
+     "notes": "~6 min. Students type total = 3520, then each step, predicting first. (1) no f: the braces print as text. An f-string has f before the quote; each {expression} is replaced by its value. The part after the colon is the format specification. Read step 5 aloud: 'total, right, in 12 places, with commas, 2 decimals'."
+    },
+    {
+     "type": "table",
+     "title": "Six parts, in a fixed order",
+     "tag": "1.5 · Figure 1.5",
+     "lead": "`{amount:*>12,.2f}` with amount = 3520 gives `****3,520.00`",
+     "headers": [
+      "fill",
+      "align",
+      "width",
+      "comma",
+      "precision",
+      "type"
+     ],
+     "rows": [
+      [
+       "`*`",
+       "`>`",
+       "`12`",
+       "`,`",
+       "`.2`",
+       "`f`"
+      ],
+      [
+       "fill with `*`",
+       "right",
+       "at least 12",
+       "thousands",
+       "2 decimals",
+       "fixed-point"
+      ]
+     ],
+     "caption": "Every part is optional, but the order is fixed: [fill][align][width][,][.precision][type].",
+     "notes": "~3 min. [fill][align][width][,][.precision][type]. Type f is fixed-point: a fixed number of digits after the decimal point. Show each part on the interactive page 'Format specification builder': predict the text for 1234567.891, then press Step."
+    },
+    {
+     "type": "code",
+     "title": "Width and alignment",
+     "tag": "1.5 · Width",
+     "code": ">>> item, price = \"momo\", 180\n>>> f\"[{item:10}]\"\n'[momo      ]'\n>>> f\"[{price:10}]\"\n'[       180]'\n>>> f\"[{item:>10}]\"\n'[      momo]'\n>>> f\"[{item:^10}]\"\n'[   momo   ]'\n>>> f\"[{item:*^10}]\"\n'[***momo***]'",
+     "highlight": [
+      3,
+      5
+     ],
+     "callouts": [
+      "Width only: **strings left, numbers right**",
+      "`<` left, `>` right, `^` centre",
+      "A fill character replaces the spaces",
+      "The brackets just show the width"
+     ],
+     "notes": "~3 min. Width is the minimum number of characters; alignment is where the value sits inside it. Sticking point: draw squares on the board, one per character, and write momo into them."
+    },
+    {
+     "type": "question",
+     "tag": "ConcepTest 2",
+     "question": "What does `print(f\"[{'Kathmandu':5}]\")` print?",
+     "options": [
+      "`[Kathm]`",
+      "`[Kathmandu]`",
+      "`[     Kathmandu]`",
+      "a ValueError"
+     ],
+     "answer": "B",
+     "explain": "Width is a **minimum**: a longer value is never cut.",
+     "notes": "~5 min. Vote, pairs discuss, vote again. A: thinks width cuts the text. C: thinks 5 means 'add 5 spaces'. D: thinks the text must fit the width."
+    },
+    {
+     "type": "table",
+     "title": "Numbers: type, precision, separators",
+     "tag": "1.5 · Numbers",
+     "headers": [
+      "Spec",
+      "Meaning",
+      "Example",
+      "Result"
+     ],
+     "mono": [
+      0,
+      2,
+      3
+     ],
+     "rows": [
+      [
+       "d",
+       "whole number",
+       "f\"{42:d}\"",
+       "42"
+      ],
+      [
+       "05d",
+       "width 5, pad with zeros",
+       "f\"{42:05d}\"",
+       "00042"
+      ],
+      [
+       ".2f",
+       "fixed point, 2 decimals",
+       "f\"{3.14159:.2f}\"",
+       "3.14"
+      ],
+      [
+       ",",
+       "comma every 3 digits",
+       "f\"{1234567:,}\"",
+       "1,234,567"
+      ],
+      [
+       ".1%",
+       "times 100, add %",
+       "f\"{0.4567:.1%}\"",
+       "45.7%"
+      ]
+     ],
+     "caption": "The comma groups in threes only: `f\"{100000:,}\"` gives `100,000`, not the lakh style `1,00,000`.",
+     "notes": "~3 min. .2f rounds, it does not cut: f\"{2.678:.2f}\" gives 2.68 (and 2.675 gives 2.67, because it is stored as slightly less). Any expression can go inside the braces: f\"Per person: Rs {total / 3:.2f}\" gives Rs 1173.33. Students will ask for 1,00,000: accept 100,000."
+    },
+    {
+     "type": "code",
+     "title": "An aligned canteen bill with VAT",
+     "tag": "1.5 · Worked example",
+     "code": "items = [(\"Veg momo\", 10, 150),\n         (\"Chicken chowmein\", 6, 220),\n         (\"Milk tea\", 20, 35)]\nprint(f\"{'Item':<18}{'Qty':>4}{'Rate':>8}{'Amount':>10}\")\nprint(\"-\" * 40)\ntotal = 0\nfor name, qty, rate in items:\n    amount = qty * rate\n    total += amount\n    print(f\"{name:<18}{qty:>4}{rate:>8.2f}{amount:>10,.2f}\")\nprint(\"-\" * 40)\nvat = total * 0.13\nprint(f\"{'Total':<30}{total:>10,.2f}\")\nprint(f\"{'VAT 13%':<30}{vat:>10,.2f}\")\nprint(f\"{'Grand total':<30}{total + vat:>10,.2f}\")",
+     "highlight": [
+      4,
+      10,
+      13
+     ],
+     "notes": "~5 min. canteen_bill.py. First plan the widths on the board: Item 18, Qty 4, Rate 8, Amount 10, total 40, matching \"-\" * 40; the header uses the same widths. Then run it. Numbers on the right make the decimal points line up."
+    },
+    {
+     "type": "concept",
+     "title": "The bill, with every amount in one column",
+     "tag": "1.5 · Output",
+     "points": [
+      "Header and rows use the **same widths**",
+      "`,.2f` adds commas and paisa",
+      "Check: 1,500 + 1,320 + 700 = 3,520",
+      "13% of 3,520 = 457.60; total 3,977.60"
+     ],
+     "code": "Item               Qty    Rate    Amount\n----------------------------------------\nVeg momo            10  150.00  1,500.00\nChicken chowmein     6  220.00  1,320.00\nMilk tea            20   35.00    700.00\n----------------------------------------\nTotal                           3,520.00\nVAT 13%                           457.60\nGrand total                     3,977.60",
+     "split": 0.38,
+     "notes": "~2 min. Ask a student to read one row and say which spec made each column. The totals use a 30-character label so each amount lands in the last 10 columns."
+    },
+    {
+     "type": "activity",
+     "title": "From messy to neat",
+     "mode": "pairs",
+     "minutes": 13,
+     "steps": [
+      "**Plan on paper (4 min):** which methods clean the name? The two widths?",
+      "**Write and run (9 min):** one types, one reads; swap after the first correct line",
+      "Then compare: why did two spaces in `RAM  thapa` become one?"
+     ],
+     "code": "raw = [\"  sita KUMARI ,78\",\n       \"RAM  thapa,64.5\",\n       \" gita rai ,  91 \"]\n# Target output:\n# Sita Kumari      78.0\n# Ram Thapa        64.5\n# Gita Rai         91.0",
+     "notes": "~13 min. Pairs at one PC, results exactly as the target. Widths: 15 left, 6 right. Two common errors: strip() alone leaves the double space inside the name; formatting marks before float() gives a ValueError. Then show the expected program on the next slide."
+    },
+    {
+     "type": "code",
+     "title": "One answer: result_list.py",
+     "tag": "1.3, 1.5 · Activity answer",
+     "code": "raw = [\"  sita KUMARI ,78\",\n       \"RAM  thapa,64.5\",\n       \" gita rai ,  91 \"]\nfor line in raw:\n    name, marks = line.split(\",\")\n    name = \" \".join(name.split()).title()\n    print(f\"{name:<15}{float(marks):>6.1f}\")",
+     "highlight": [
+      6,
+      7
+     ],
+     "callouts": [
+      "`split()` + `join()` fix inner spaces",
+      "`float()` before the format spec",
+      "`float()` ignores the spaces in `\"  91 \"`"
+     ],
+     "notes": "~3 min. Compare: one pair explains line 5, and why the two spaces inside RAM  thapa became one (split() with no argument treats any run of spaces as one gap). Unit 3 uses the same steps on lines read from a file."
+    },
+    {
+     "type": "code",
+     "title": "str.format(): the older style",
+     "tag": "1.5 · str.format()",
+     "code": ">>> \"{} plates of {}\".format(3, \"momo\")\n'3 plates of momo'\n>>> \"{1} before {0}\".format(\"A\", \"B\")\n'B before A'\n>>> \"Rs {:.2f}\".format(3520)\n'Rs 3520.00'",
+     "highlight": [
+      1,
+      3
+     ],
+     "callouts": [
+      "Empty `{}`: arguments in order; `{1}`: by position",
+      "Same format specification as f-strings",
+      "f-string: new code; `format()`: template stored apart",
+      "`\"Rs %.2f\" % x` (oldest): reading old code"
+     ],
+     "notes": "~3 min. Before f-strings (Python 3.6) programmers used str.format(), still common in books. Empty {} take the arguments in order, {1} picks by position, {name} picks a keyword argument: \"{name} pays Rs {amt:,.2f}\".format(name=\"Hari\", amt=12500) gives Hari pays Rs 12,500.00."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (1.5)",
+     "mode": "individual",
+     "minutes": 4,
+     "steps": [
+      "Predict the result of `f\"[{'Ram':>6}][{7:<3}]\"`.",
+      "Draw the squares: 6 for `'Ram'`, 3 for `7`",
+      "Write the result",
+      "Type it at `>>>` to check"
+     ],
+     "notes": "~4 min. 1.5 'Check yourself' Q2. Answer: [   Ram][7  ]. 'Ram' is right-aligned in 6 characters (3 spaces first); 7 is left-aligned in 3 characters (2 spaces after)."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "`{value:[fill][align][width][,][.precision][type]}`",
+      "Width is a **minimum**; text left, numbers right",
+      "`,.2f`: commas and 2 decimals; `.2f` **rounds**",
+      "Plan column widths first: 18 + 4 + 8 + 10 = 40",
+      "`str.format()` uses the same specification"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Write an f-string that shows `fee = 80000` as `Rs 80,000.00`.",
+      "In `{name:<15}`, what do `<` and `15` mean?"
+     ],
+     "answers": [
+      "f\"Rs {fee:,.2f}\"",
+      "< means left-align; 15 is the width, the minimum number of characters the value takes."
+     ],
+     "notes": "~4 min. Collect the slips. Homework: the mark-lines 'Your turn' in 1.5."
+    }
+   ]
+  },
+  {
+   "title": "Operators, flow, indentation, if",
+   "topics": "1.6–1.9",
+   "objectives": [
+    "Predict expressions using precedence and short-circuit",
+    "Trace program flow with a trace table",
+    "Explain blocks; write if, elif, else and match"
+   ],
+   "notes": "Session 5 of 6 (60 min, classroom). Mostly recall from Python I, Units 3 and 4. Before today: run python --version on one lab PC; match needs Python 3.10 or newer.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Before you start",
+     "questions": [
+      "Write an f-string that shows `amount = 1250000` as `Rs 1,250,000.00`."
+     ],
+     "answers": [
+      "f\"Rs {amount:,.2f}\""
+     ],
+     "notes": "~5 min. 1.5 'Check yourself' Q1. Alone, then compare. Ask one student to name each part of the specification."
+    },
+    {
+     "type": "table",
+     "title": "Operators: a quick recall",
+     "tag": "1.6 · Operators",
+     "headers": [
+      "Kind of operator",
+      "Operators",
+      "Example",
+      "Result"
+     ],
+     "mono": [
+      1,
+      2,
+      3
+     ],
+     "rows": [
+      [
+       "Arithmetic",
+       "+ - * / // % **",
+       "7 // 2, 7 % 2",
+       "3, 1"
+      ],
+      [
+       "Comparison",
+       "== != < > <= >=",
+       "10 == 10.0",
+       "True"
+      ],
+      [
+       "Logical",
+       "and or not",
+       "not (5 > 3)",
+       "False"
+      ],
+      [
+       "Membership",
+       "in, not in",
+       "\"a\" in \"Pokhara\"",
+       "True"
+      ],
+      [
+       "Identity",
+       "is, is not",
+       "x is None",
+       "True/False"
+      ]
+     ],
+     "notes": "~3 min. An operator acts on values called operands: in 7 + 2, + is the operator. Arithmetic in the notes: 7 / 2, 7 // 2, 7 % 2, 2 ** 3 give 3.5, 3, 1, 8. Cover the Result column and ask for each row. Membership asks 'is this value inside that collection?'. Identity asks 'the same object in memory?', while == compares values; use is only with None."
+    },
+    {
+     "type": "code",
+     "title": "Four results that surprise",
+     "tag": "1.6 · Predict",
+     "code": ">>> -7 // 2, -7 % 2\n(-4, 1)\n>>> 2 ** 3 ** 2\n512\n>>> 12 in [5, 12, 7]\nTrue\n>>> \"\" or \"Guest\"\n'Guest'",
+     "highlight": [
+      2,
+      4,
+      8
+     ],
+     "callouts": [
+      "`//` rounds **down**: -7 == 2 * -4 + 1",
+      "`**` groups from the right: 2 ** 9",
+      "`or` returns the operand that decides",
+      "`\"\"` counts as false"
+     ],
+     "notes": "~4 min. Show one line at a time and ask for a prediction before the next line. and/or short-circuit: they stop once the answer is known and return that operand. 1 < 5 < 10 means 1 < 5 and 5 < 10. Use: name = input(\"Name: \") or \"Anonymous\"."
+    },
+    {
+     "type": "concept",
+     "title": "Precedence: and before or",
+     "tag": "1.6 · Figure 1.6",
+     "lead": "`marks >= 80 and attendance >= 90 or quota` with 85, 88, False",
+     "points": [
+      "Highest: `( )`, `**`, unary `-x`",
+      "Then `* / // %`, then `+ -`",
+      "Then comparisons, `in`, `is`",
+      "Last: `not`, then `and`, then `or`"
+     ],
+     "mermaid": "flowchart TD\n  A[\"85 >= 80: True\"] --> C[\"and: False\"]\n  B[\"88 >= 90: False\"] --> C\n  C --> E[\"or: False\"]\n  D[\"quota: False\"] --> E",
+     "split": 0.5,
+     "notes": "~5 min. Precedence decides which operator is applied first. operators_demo.py: Scholarship: False; with quota = True, False or True gives True. Also 50 // 7 is 7 and 50 % 7 is 1; divmod(50, 7) gives (7, 1). Key idea: add brackets whenever a reader might hesitate."
+    },
+    {
+     "type": "question",
+     "tag": "ConcepTest 3",
+     "question": "What does this print?",
+     "code": "choice = 5\nif choice == 1 or 2:\n    print(\"Momo\")\nelse:\n    print(\"Tea\")",
+     "options": [
+      "`Momo`",
+      "`Tea`",
+      "a SyntaxError",
+      "nothing"
+     ],
+     "answer": "A",
+     "explain": "Python reads `(choice == 1) or 2`, which gives `2`, a true value, so the `if` always runs.",
+     "notes": "~5 min. Vote, pairs discuss, vote again. B: reads the line as English, 'is choice 1 or 2?'. C: expects Python to refuse it; the grammar is correct. D: thinks an unclear condition runs neither block."
+    },
+    {
+     "type": "warning",
+     "title": "`x == 1 or 2` is always true",
+     "tag": "1.6 · Common mistake",
+     "wrong": {
+      "code": "if choice == 1 or 2:"
+     },
+     "right": {
+      "code": "if choice == 1 or choice == 2:\nif choice in (1, 2):"
+     },
+     "notes": "~1 min. At >>>: choice == 1 or 2 gives 2; choice in (1, 2) gives False. The second right form is the better one."
+    },
+    {
+     "type": "diagram",
+     "title": "Sequence, selection and repetition",
+     "tag": "1.7 · Figure 1.7",
+     "mermaid": "flowchart LR\n  subgraph Sequence\n    direction TB\n    S1[Step 1] --> S2[Step 2] --> S3[Step 3]\n  end\n  subgraph Selection\n    direction TB\n    C1{Condition?} -->|True| T1[Block A]\n    C1 -->|False| F1[Block B]\n  end\n  subgraph Repetition\n    direction TB\n    L1{Condition?} -->|True| B1[Body] --> L1\n    L1 -->|False| X1[Next statement]\n  end\n  Sequence ~~~ Selection ~~~ Repetition",
+     "caption": "Figure 1.7: an if skips a block; a loop jumps back to the top.",
+     "notes": "~2 min. Flow of control is the order in which statements run. Selection: if, match. Repetition: while, for. Misconception: 'a program runs every line exactly once, top to bottom'. A trace table records each variable's value after each step."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: trace halving.py",
+     "mode": "pairs",
+     "minutes": 5,
+     "steps": [
+      "Columns: Pass, `x` before, `x >= 1`, `x` after, `count`",
+      "Start: `count = 0`, `x = 10`",
+      "Give the output"
+     ],
+     "code": "count = 0\nx = 10\nwhile x >= 1:\n    x = x / 2\n    count += 1\nprint(count, x)",
+     "notes": "~5 min. Pairs on paper. Remind them of trace_even.py in the notes: total += n ran twice and was skipped once."
+    },
+    {
+     "type": "table",
+     "title": "halving.py: the trace",
+     "tag": "1.7 · Answer",
+     "headers": [
+      "Pass",
+      "x before",
+      "x >= 1",
+      "x after",
+      "count"
+     ],
+     "mono": [
+      1,
+      3
+     ],
+     "rows": [
+      [
+       "1",
+       "10",
+       "True",
+       "5.0",
+       "1"
+      ],
+      [
+       "2",
+       "5.0",
+       "True",
+       "2.5",
+       "2"
+      ],
+      [
+       "3",
+       "2.5",
+       "True",
+       "1.25",
+       "3"
+      ],
+      [
+       "4",
+       "1.25",
+       "True",
+       "0.625",
+       "4"
+      ],
+      [
+       "–",
+       "0.625",
+       "False",
+       "–",
+       "–"
+      ]
+     ],
+     "caption": "Output: `4 0.625`",
+     "highlight_rows": [
+      4
+     ],
+     "notes": "~3 min. Pairs check their tables. The last row: the test is False, so the loop ends and print runs once."
+    },
+    {
+     "type": "compare",
+     "title": "Same lines, different blocks: predict",
+     "tag": "1.8 · Indentation",
+     "left": {
+      "heading": "indent_a.py",
+      "code": "for i in range(3):\n    print(\"momo\")\n    print(\"done\")"
+     },
+     "right": {
+      "heading": "indent_b.py",
+      "code": "for i in range(3):\n    print(\"momo\")\nprint(\"done\")"
+     },
+     "notes": "~3 min. Students write both outputs before the next slide. Indentation is the spaces at the start of a line. A block (suite) starts after a line ending in a colon and is made of the following lines indented more than that line."
+    },
+    {
+     "type": "compare",
+     "title": "Indentation is the grammar",
+     "tag": "1.8 · Rules",
+     "left": {
+      "heading": "Outputs",
+      "points": [
+       "`indent_a.py`: momo, done × 3 (6 lines)",
+       "`indent_b.py`: momo × 3, then done once",
+       "Print a bill total the `indent_b` way"
+      ]
+     },
+     "right": {
+      "heading": "Rules (PEP 8: 4 spaces)",
+      "points": [
+       "A line ending in `:` needs an indented block",
+       "Same indentation in a block; less ends it",
+       "Bad indent: IndentationError, nothing runs",
+       "Never mix tabs and spaces (TabError)"
+      ]
+     },
+     "notes": "~3 min. In C and Java braces group statements; in Python indentation is the grammar. result.py in the notes: a line indented 6 spaces under a 4-space block gives IndentationError: unexpected indent, a kind of SyntaxError, so no line runs. An empty block needs pass."
+    },
+    {
+     "type": "code",
+     "title": "Truth values",
+     "tag": "1.9 · Conditions",
+     "code": ">>> bool(\"\"), bool(\"0\"), bool(0)\n(False, True, False)\n>>> bool([]), bool(None)\n(False, False)\n>>> name = \"\"\n>>> f\"Hello, {name}\" if name else \"Hello, guest\"\n'Hello, guest'",
+     "highlight": [
+      2,
+      6
+     ],
+     "callouts": [
+      "False: `False 0 0.0 \"\" [] () {} set() None`",
+      "Everything else is true, even `\"0\"`",
+      "Conditional expression picks a **value**"
+     ],
+     "notes": "~3 min. A condition is an expression whose result is treated as true or false. The second example is a conditional expression (Python I, Unit 4): a if condition else b."
+    },
+    {
+     "type": "diagram",
+     "title": "An if-elif-else chain takes exactly one path",
+     "tag": "1.9 · Figure 1.8",
+     "mermaid": "flowchart LR\n  B0{weight <= 0?} -->|True| X[Invalid weight]\n  B0 -->|False| B{weight <= 1?}\n  B -->|True| C[Rs 100]\n  B -->|False| D{weight <= 5?}\n  D -->|True| E[\"100 + 40 per kg over 1\"]\n  D -->|False| F[\"260 + 30 per kg over 5\"]",
+     "caption": "Figure 1.8: only the block of the first true condition runs; then the charge is printed.",
+     "notes": "~3 min. Example rates for a Kathmandu courier: up to 1 kg Rs 100; up to 5 kg Rs 100 plus Rs 40 for each kg over 1; above 5 kg Rs 260 plus Rs 30 for each kg over 5. Ask: for 3.5 kg, which path?"
+    },
+    {
+     "type": "code",
+     "title": "Courier charge with if-elif-else",
+     "tag": "1.9 · Worked example",
+     "code": "# courier.py - charge by weight\nweight = float(input(\"Weight (kg): \"))\nif weight <= 0:\n    print(\"Invalid weight\")\nelif weight <= 1:\n    charge = 100\n    print(f\"Charge: Rs {charge:.2f}\")\nelif weight <= 5:\n    charge = 100 + (weight - 1) * 40\n    print(f\"Charge: Rs {charge:.2f}\")\nelse:\n    charge = 260 + (weight - 5) * 30\n    print(f\"Charge: Rs {charge:.2f}\")",
+     "highlight": [
+      3,
+      5,
+      8,
+      11
+     ],
+     "callouts": [
+      "Reject bad data first",
+      "Then small to large",
+      "3.5 kg: 100 + 2.5 × 40 = **Rs 200.00**",
+      "8 kg: 260 + 3 × 30 = **Rs 350.00**"
+     ],
+     "notes": "~2 min. elif weight <= 5 is reached only when the weight is above 1. Rs 260 is exactly the charge for 5 kg."
+    },
+    {
+     "type": "code",
+     "title": "match: one value, many fixed choices",
+     "tag": "1.9 · match (Python 3.10+)",
+     "code": "# menu.py - choose a menu item by number\nfor choice in [\"1\", \"3\", \"9\"]:\n    match choice:\n        case \"1\":\n            print(choice, \"-> Veg momo\")\n        case \"2\" | \"3\":\n            print(choice, \"-> Chicken item\")\n        case _:\n            print(choice, \"-> Invalid choice\")",
+     "highlight": [
+      6,
+      8
+     ],
+     "callouts": [
+      "`|` means or; `_` matches anything",
+      "Output: `1 -> Veg momo`",
+      "`3 -> Chicken item`",
+      "`9 -> Invalid choice`"
+     ],
+     "notes": "~2 min. if/elif/else chooses between any conditions and runs the first true block; match compares one value with fixed patterns and runs the first matching case; a conditional expression gives a value, not a block."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: grade the marks",
+     "mode": "pairs",
+     "minutes": 6,
+     "steps": [
+      "80+ \"Distinction\", 60+ \"First division\", 40+ \"Pass\", else \"Fail\". Test 95, 72, 45, 30.",
+      "Step 1: `for marks in [95, 72, 45, 30]:`",
+      "Step 2: `if marks >= 80: grade = \"Distinction\"`",
+      "Write the rest on paper, **strictest test first**"
+     ],
+     "notes": "~6 min. Pairs on paper. Output: 95 Distinction, 72 First division, 45 Pass, 30 Fail. Misconception: 'the order of elif tests does not matter'. With if marks >= 40 first, a student with 95 gets only Pass."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "`//` rounds down; `and` before `or`; brackets help",
+      "`choice in (1, 2)`, never `choice == 1 or 2`",
+      "Sequence, selection, repetition; trace tables",
+      "A colon opens a block; indentation is grammar",
+      "Only the **first** true block runs; strictest test first"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Correct this: `if day == \"Sat\" or \"Sun\":`",
+      "Is `bool(\"0\")` True or False? Why?"
+     ],
+     "answers": [
+      "if day == \"Sat\" or day == \"Sun\": or, better, if day in (\"Sat\", \"Sun\"):",
+      "True: the string \"0\" is not empty; only \"\" is false."
+     ],
+     "notes": "~4 min. Collect the slips."
+    }
+   ]
+  },
+  {
+   "title": "Loops, range, break and continue",
+   "topics": "1.10–1.13",
+   "objectives": [
+    "Choose while or for, and write both",
+    "Predict the numbers range() gives",
+    "Use break, continue and a loop else"
+   ],
+   "notes": "Session 6 of 6 (60 min, lab). Recall of Python I, Unit 4, plus the loop else. Ends with an exam preview and the unit assignment.",
+   "slides": [
+    {
+     "type": "starter",
+     "tag": "Before you start",
+     "questions": [
+      "What does the courier program print for 1 kg, and for 5 kg? Show the working."
+     ],
+     "answers": [
+      "1 kg: weight <= 1 is True, so Rs 100.00. 5 kg: the first two tests are False, weight <= 5 is True: 100 + (5 − 1) × 40 = Rs 260.00."
+     ],
+     "notes": "~5 min. 1.9 'Check yourself' Q1. Show Figure 1.8 again if needed."
+    },
+    {
+     "type": "concept",
+     "title": "while: repeat as long as a condition is true",
+     "tag": "1.10 · Figure 1.9",
+     "points": [
+      "Condition tested **before** each pass",
+      "Use it when the number of passes is **unknown**",
+      "Set the variable before; change it inside",
+      "No change: an **infinite loop** (Ctrl+C)"
+     ],
+     "mermaid": "flowchart TD\n  A[Start] --> B{Condition true?}\n  B -->|Yes| C[Run the body]\n  C --> D[Update a variable]\n  D --> B\n  B -->|No| E[Statement after the loop]",
+     "split": 0.5,
+     "notes": "~2 min. One run of the body is an iteration. 'Do I already have the items?' Yes: for. No: while."
+    },
+    {
+     "type": "code",
+     "title": "When does the fee pass Rs 100,000?",
+     "tag": "1.10 · Worked example",
+     "code": "fee = 80000\nyear = 0\nwhile fee <= 100000:\n    year += 1\n    fee = fee * 1.08\n    print(f\"Year {year}: Rs {fee:,.2f}\")\nprint(f\"The fee passes Rs {100000:,} after {year} years.\")",
+     "highlight": [
+      3,
+      5
+     ],
+     "callouts": [
+      "Year 1: Rs 86,400.00",
+      "Year 2: Rs 93,312.00",
+      "Year 3: Rs 100,776.96",
+      "Passes after **3** years"
+     ],
+     "notes": "~4 min. fee_growth.py: suppose the fee rises 8% a year. Students type and run it. Misconception: 'a while loop stops the moment its condition becomes false'. It is tested only at the top: in year 3 the fee passed 100,000 mid-pass, yet the print still ran."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: halve Rs 5,000",
+     "mode": "pairs",
+     "minutes": 4,
+     "steps": [
+      "How many times can Rs 5,000 be halved before it is below Rs 100?",
+      "Step 1: `amount = 5000`, `times = 0`",
+      "Step 2: `while amount >= 100:`",
+      "Write the body and the final `print`; give the answer"
+     ],
+     "notes": "~4 min. Answer: 6 78.125. 5000 → 2500 → 1250 → 625 → 312.5 → 156.25 → 78.125: six halvings."
+    },
+    {
+     "type": "code",
+     "title": "for: visit every item of an iterable",
+     "tag": "1.11 · for",
+     "callouts": [
+      "Iterable: string, list, tuple, set, dict, range",
+      "Loop variable = the next item",
+      "Ends when the items run out",
+      "`enumerate(..., start=1)`: position and item"
+     ],
+     "code": ">>> phone = \"984-123-4567\"\n>>> digits = \"\"\n>>> for ch in phone:\n...     if ch.isdigit():\n...         digits += ch\n...\n>>> digits\n'9841234567'\n>>> for i, name in enumerate([\"Ram\", \"Sita\"], start=1):\n...     print(i, name)\n...\n1 Ram\n2 Sita",
+     "highlight": [
+      3,
+      9
+     ],
+     "notes": "~4 min. Figure 1.10 in the notes: another item left? yes: take it, run the body; no: after the loop. Misconception: changing the loop variable does not change the list; after for m in marks: m = m + 5 the list is unchanged. Use marks[i] += 5. (The notes' enumerate example has a third name, Hari.)"
+    },
+    {
+     "type": "code",
+     "title": "A mark report from a dictionary",
+     "tag": "1.11 · Worked example",
+     "code": "# report.py - total, average and best subject\nmarks = {\"Python\": 78, \"Maths\": 64,\n         \"English\": 85, \"Physics\": 59}\ntotal = 0\nbest_subject = \"\"\nbest = -1\nfor subject, mark in marks.items():\n    total += mark\n    if mark > best:\n        best, best_subject = mark, subject\n    print(f\"{subject:<10}{mark:>4}\")\nprint(f\"{'Total':<10}{total:>4}\")\nprint(f\"Average: {total / len(marks):.2f}\")\nprint(f\"Best: {best_subject} ({best})\")",
+     "highlight": [
+      6,
+      7,
+      9
+     ],
+     "callouts": [
+      "`.items()` gives (key, value) pairs",
+      "Running best: start below any mark",
+      "Total 286; Average: 71.50",
+      "Best: English (85)"
+     ],
+     "notes": "~4 min. Students type and run it. 78 + 64 + 85 + 59 = 286; 286 / 4 = 71.50. The four subject lines are aligned with the Session 4 specifications."
+    },
+    {
+     "type": "activity",
+     "title": "Your turn: items above Rs 100",
+     "mode": "pairs",
+     "minutes": 4,
+     "steps": [
+      "With the `prices` dict below, print each item that costs more than Rs 100, and their total",
+      "Step 1: `total = 0`, then `for item, price in prices.items():`"
+     ],
+     "code": "prices = {\"momo\": 180, \"tea\": 35,\n          \"thukpa\": 200, \"samosa\": 30}",
+     "notes": "~4 min. Output: momo 180, thukpa 200, Total: 380."
+    },
+    {
+     "type": "table",
+     "title": "range(): the stop is never included",
+     "tag": "1.12 · range()",
+     "headers": [
+      "Call",
+      "Numbers",
+      "Count"
+     ],
+     "mono": [
+      0,
+      1
+     ],
+     "rows": [
+      [
+       "range(5)",
+       "0 1 2 3 4",
+       "5"
+      ],
+      [
+       "range(1, 6)",
+       "1 2 3 4 5",
+       "5"
+      ],
+      [
+       "range(2, 11, 3)",
+       "2 5 8",
+       "3"
+      ],
+      [
+       "range(10, 0, -3)",
+       "10 7 4 1",
+       "4"
+      ],
+      [
+       "range(10, 1)",
+       "none (empty)",
+       "0"
+      ]
+     ],
+     "caption": "Integers only: `range(0, 1, 0.1)` is a TypeError. A range is lazy: `list(range(5))` shows the numbers.",
+     "notes": "~3 min. Cover the Numbers column and ask for each row. start defaults to 0, step to 1. The syllabus calls it a statement, but range is a built-in type you call like a function. It supports len(), indexing and in: len(range(0, 100, 7)) is 15. Misconception: range(10, 1) does not count down; use range(10, 0, -1)."
+    },
+    {
+     "type": "activity",
+     "title": "Check yourself (1.12)",
+     "mode": "individual",
+     "minutes": 4,
+     "steps": [
+      "Write the `range()` call that gives 5, 10, 15, …, 50",
+      "How many numbers does `range(3, 30, 4)` give? Check with the last value"
+     ],
+     "notes": "~4 min. 1: range(5, 51, 5); any stop from 51 to 55 works. 2: seven: 3, 7, 11, 15, 19, 23, 27; 31 is past the stop. Check: 3 + 6 × 4 = 27 is the 7th value."
+    },
+    {
+     "type": "diagram",
+     "title": "break leaves; continue goes back to the top",
+     "tag": "1.13 · Figure 1.11",
+     "mermaid": "flowchart LR\n  A{Next pass?} -->|No| G[After loop]\n  A -->|Yes| C{break?}\n  C -->|Yes| G\n  C -->|No| D{continue?}\n  D -->|Yes| A\n  D -->|No| E[Rest of body]\n  E --> A",
+     "caption": "Figure 1.11: both act on the innermost loop. A loop's else runs only if the loop was not ended by break.",
+     "notes": "~2 min. break ends the innermost loop at once. continue skips the rest of the current pass. The loop else is new for most students: it runs only when the loop ends normally."
+    },
+    {
+     "type": "code",
+     "title": "An ATM PIN with three tries",
+     "tag": "1.13 · break and loop else",
+     "code": "PIN = \"4321\"\nfor attempt in range(1, 4):\n    entered = input(f\"Attempt {attempt}, enter PIN: \")\n    if entered == PIN:\n        print(\"PIN correct. Welcome!\")\n        break\n    print(\"Wrong PIN.\")\nelse:\n    print(\"Card blocked. Contact the bank.\")",
+     "highlight": [
+      6,
+      8,
+      9
+     ],
+     "callouts": [
+      "Correct PIN: `break`, the `else` is skipped",
+      "Three wrong tries: loop ends normally",
+      "…so the `else` blocks the card"
+     ],
+     "notes": "~5 min. atm_pin.py. Run it both ways: 1111 then 4321 (Wrong PIN., then PIN correct. Welcome!), and 1111, 1234, 9999 (three Wrong PIN. lines, then Card blocked. Contact the bank.). Ask: what if the correct PIN comes on the third try? (Two Wrong PIN., then Welcome; no block.)"
+    },
+    {
+     "type": "code",
+     "title": "continue skips one pass",
+     "tag": "1.13 · continue",
+     "code": "marks = [72, -1, 85, 64, -1, 90]\ntotal = 0\ncount = 0\nfor m in marks:\n    if m == -1:\n        continue\n    total += m\n    count += 1\nprint(f\"Present: {count}, average: {total / count:.2f}\")",
+     "highlight": [
+      5,
+      6
+     ],
+     "callouts": [
+      "-1 (absent) never reaches `total += m`",
+      "Output: `Present: 4, average: 77.75`",
+      "(72 + 85 + 64 + 90) / 4 = 77.75"
+     ],
+     "notes": "~3 min. class_average.py: absent students are marked -1. Students type and run it. In nested loops break leaves only the innermost loop (the notes' row/col example prints 6 lines). break / continue / pass: leaves the loop / skips to the next pass / does nothing (a placeholder)."
+    },
+    {
+     "type": "warning",
+     "title": "break works on loops, not on if",
+     "tag": "1.13 · Common mistake",
+     "wrong": {
+      "text": "\"`break` inside an `if` leaves the `if`.\""
+     },
+     "right": {
+      "text": "`break` leaves the **loop** around the `if`. Outside any loop it is a SyntaxError: `'break' outside loop`."
+     },
+     "notes": "~2 min. Point to the break in atm_pin.py: the break is inside the if, but it ends the for loop."
+    },
+    {
+     "type": "question",
+     "tag": "ConcepTest 4",
+     "question": "What does this print?",
+     "code": "for n in [3, 8, 5]:\n    if n % 2 == 0:\n        break\n    print(n)\nelse:\n    print(\"done\")",
+     "options": [
+      "`3`",
+      "`3` and `5`",
+      "`3` and `done`",
+      "`3` and `8`"
+     ],
+     "answer": "A",
+     "explain": "8 is even, so `break` ends the loop before `print(8)`; after a `break`, the `else` does not run.",
+     "notes": "~4 min. Vote, pairs discuss, vote again. B: confuses break with continue. C: thinks a loop's else always runs at the end. D: thinks break finishes the current pass first."
+    },
+    {
+     "type": "code",
+     "title": "Exam preview: the junior's mess bill",
+     "tag": "Practice Q14 · Pairs, 5 min",
+     "callouts": [
+      "Rs 150 a day; over 25 days: 10% off",
+      "Find the **first** error only",
+      "Found before or while running?"
+     ],
+     "code": "name = input(\"Name: \")\ndays = input(\"Days eaten: \")\nrate = 150\nif days > 25:\ndiscount = 0.1\nelse:\n    discount = 0\nbill = days * rate * (1 - discount)\nprint(\"Bill for \" + name.upper + \": Rs \" + bill)",
+     "notes": "~5 min. Practice Q14. First error: discount = 0.1 is not indented under the if: IndentationError, found while compiling, so no line runs (not even the Name prompt). The rest (days is a str, name.upper without brackets, joining a number) is homework with parts (b) and (c)."
+    },
+    {
+     "type": "summary",
+     "points": [
+      "`while`: unknown number of passes; change the variable",
+      "`for`: visits every item; `.items()`, `enumerate()`",
+      "`range()` excludes its stop; negative step counts down",
+      "`break` leaves the loop and skips its `else`",
+      "`continue` skips the rest of one pass"
+     ],
+     "notes": "~1 min. Read the points with the class."
+    },
+    {
+     "type": "exit",
+     "questions": [
+      "Which numbers does `range(10, 0, -4)` give?",
+      "In one sentence each: what do `break` and `continue` do?"
+     ],
+     "answers": [
+      "10, 6, 2",
+      "break ends the innermost loop at once (its else does not run); continue skips the rest of the current pass and goes on with the next pass."
+     ],
+     "notes": "~4 min. Collect the slips. Set the assignment 'Canteen bill for a group' (group_bill.py, 1 week) and the rest of Q14."
+    }
+   ]
+  }
+ ]
+}

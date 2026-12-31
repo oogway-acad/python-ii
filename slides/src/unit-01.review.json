@@ -1,0 +1,12 @@
+{
+ "score": 8.5,
+ "verdict": "PASS",
+ "issues": [
+  {"severity": "major", "where": "slides S1 slide 1 (starter)", "problem": "Guide gives the Session 1 starter 8 minutes (speaker notes say ~8 min) but the slide's label read '5 minutes' (no minutes field).", "fix": "Set \"minutes\": 8 on the starter.", "fixed": true},
+  {"severity": "minor", "where": "slides S1 'Never name a file after a standard module'", "problem": "Wrong box text ended 'Then another program fails:' but the builder places it below the code it introduces, so it read backwards.", "fix": "Rewrote the text as the cause ('your own email.py ... in the same folder as web.py') and marked the error lines with '# fails with:' in the code.", "fixed": true},
+  {"severity": "minor", "where": "slides S3 'Practice Q10: id_card.py'", "problem": "Step 1 was a 30-word sentence (rule: bullets are phrases, about 10 words or fewer).", "fix": "Split it into two short steps: read inputs; print clean name, initials and the mask.", "fixed": true},
+  {"severity": "minor", "where": "slides S4 'From messy to neat'", "problem": "The code box mixed the Python list with plain target-output lines, so it did not look like code students could copy.", "fix": "Commented the target-output lines (# Sita Kumari ...), the same way make_email.py shows its output.", "fixed": true},
+  {"severity": "minor", "where": "handouts/unit-01.fillin.md Session 1 item 6 model answer", "problem": "The answer gave a figure the notes do not have ('180 + 35 = 215 instead of 250').", "fix": "Changed to 'The bill would be wrong', as the notes say.", "fixed": true},
+  {"severity": "minor", "where": "handouts/unit-01.summary.md", "problem": "The section was called 'Code at a glance'; SLIDES.md requires 'Algorithms and code at a glance'.", "fix": "Renamed the heading.", "fixed": true}
+ ]
+}
