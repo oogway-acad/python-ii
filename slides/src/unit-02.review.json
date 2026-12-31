@@ -1,0 +1,77 @@
+{
+  "score": 7,
+  "verdict": "FAIL",
+  "issues": [
+    {
+      "severity": "major",
+      "where": "Session 5, 'people.py, continued' (code + 4 callouts)",
+      "problem": "The 65-character Teacher.introduce line plus the callout column shrank the code below projector size; the guide's 'which class's code runs?' question had no slide.",
+      "fix": "Callouts removed so the code gets full width; added a reveal table 'Which class's code runs?' (4 rows, ~2 min; code slide now ~1 min).",
+      "fixed": true
+    },
+    {
+      "severity": "major",
+      "where": "Session 2, Figure 2.4 diagram",
+      "problem": "Wide LR flowchart with long labels was drawn tiny on its own slide.",
+      "fix": "Shortened node labels (Book(...), empty object, __init__(self, ...), values stored, b1 refers to it); now large and readable.",
+      "fixed": true
+    },
+    {
+      "severity": "major",
+      "where": "Session 9, Figure 2.16 diagram",
+      "problem": "Drawn as LR (notes use TD), so it was shrunk and the labels were tiny.",
+      "fix": "Redrawn top-down without the decision diamond (two labelled edges from canteen.py); caption says 'simplified'; no FIT warning.",
+      "fixed": true
+    },
+    {
+      "severity": "major",
+      "where": "Session 1, 'With or without (object)' code",
+      "problem": "Long isinstance line plus callouts made the REPL code very small.",
+      "fix": "Callouts removed (their content moved to speaker notes); code now full width.",
+      "fixed": true
+    },
+    {
+      "severity": "minor",
+      "where": "Session 8, tokens.py code",
+      "problem": "Inline comment made the longest line ~70 chars and shrank 18 lines of code.",
+      "fix": "Inline comment removed from the slide (still in the notes).",
+      "fixed": true
+    },
+    {
+      "severity": "minor",
+      "where": "Session 9, scope_demo.py code",
+      "problem": "Inline comments made the code small; the slide also has 19 lines (rule: <= 18).",
+      "fix": "Inline comments removed; the meaning added to speaker notes. Still 19 lines (it is the notes' whole program and now reads clearly), so the line count is left as is.",
+      "fixed": true
+    },
+    {
+      "severity": "minor",
+      "where": "Session 7, 'Iterable or iterator?' table",
+      "problem": "'next(x): TypeError' for iterables dropped the notes' qualifier '(if it is not also an iterator)'.",
+      "fix": "Cell now reads 'TypeError (if not also an iterator)'.",
+      "fixed": true
+    },
+    {
+      "severity": "minor",
+      "where": "Fill-in Session 1, item 4 (Bus row)",
+      "problem": "Attribute and method blanks had several valid answers that no slide shows.",
+      "fix": "Attributes now given; only the class name and the methods (book seats, free seats, from the description's verbs) are blanks.",
+      "fixed": true
+    },
+    {
+      "severity": "minor",
+      "where": "Fill-in Session 5, item 4 table",
+      "problem": "A whole output sentence was a blank inside a table cell (rule: keep cell blanks short).",
+      "fix": "t.introduce() output is now given; the class name is the blank.",
+      "fixed": true
+    },
+    {
+      "severity": "minor",
+      "where": "Session 5, ConcepTest 3 code",
+      "problem": "Code compacted (one-line defs, no blank lines) compared with the guide's layout.",
+      "fix": "Tried the guide's layout: the code then needs 12-13 pt (FIT problem). Kept the compact form, which has the same code and output.",
+      "fixed": false
+    }
+  ],
+  "rescore": 9
+}

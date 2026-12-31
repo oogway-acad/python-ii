@@ -1,0 +1,2002 @@
+{
+  "unit": 2,
+  "notes": "Unit 2: Classes, Iterators, Generators, Functions and Modules. Nine sessions of 60 minutes. Students have never met OOP, and Units 5 and 8 depend on it, so 2.1 to 2.6 get six of the nine sessions; 2.10 to 2.13 mostly extend Python I and move fast. Checkpoint after Session 4. May be cut to reading: other kinds of methods, MRO, operator overloading, closures. Do not cut: self, class attributes, super(), the exception tree, if __name__ == \"__main__\".",
+  "map_notes": "Show the plan: Sessions 1 to 4 build classes (the idea, __init__, shared data and self, methods that protect data); Session 5 inheritance; Session 6 polymorphism; Session 7 exception classes and iterators; Session 8 generators, functions and parameters; Session 9 variable arguments, scope and modules. The canteen wallet is the thread through the unit.",
+  "sessions": [
+    {
+      "title": "The idea of a class",
+      "topics": "2.1, 2.2",
+      "objectives": [
+        "Explain class, object, attribute and method",
+        "Turn a description into a class design",
+        "Explain why every Python 3 class is new-style"
+      ],
+      "notes": "Session 1 of 9 (60 min, classroom is fine). OOP is new: Sessions 1 to 6 are all about classes. Language tips for the board: Instance = one object. Inherit = receive from a parent. Override = replace the parent's version. Raise = signal an error. Yield = give one value and wait. Bring a blank admission form and two filled copies.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "Before you start",
+          "minutes": 7,
+          "questions": [
+            "In `\"momo\".upper()`, what is `\"momo\"` and what is `upper`?",
+            "What does a function return if it has no `return` statement?",
+            "After `a = [1, 2]`, `b = a`, `b.append(3)`, what is `a`? Why?"
+          ],
+          "answers": [
+            "`\"momo\"` is a string, an object of the class `str`; `upper` is one of its methods.",
+            "`None`.",
+            "`[1, 2, 3]`: `b = a` does not copy; two names for one list (aliasing)."
+          ],
+          "notes": "~7 min. Alone on paper, from memory, then compare with a neighbour and take answers. Q1 is the bridge to today: a string is already an object with methods. Q3 (aliasing) returns in 2.11."
+        },
+        {
+          "type": "concept",
+          "tag": "2.1 · The big picture",
+          "title": "Three lists for one canteen item",
+          "lead": "The canteen keeps 50 items in three separate lists.",
+          "points": [
+            "`names`: momo, tea, …",
+            "`prices`: 180, 35, …",
+            "`stock`: 40, 100, …",
+            "Delete momo from `names` only. **What breaks?**"
+          ],
+          "notes": "~4 min. Hook. Ask the bold question and take answers before the next slide. Expected: the lists no longer line up, so momo's neighbour now has the wrong price; momo gets the price of tea. The data of one item is not kept together, and the functions that change it are scattered over one long file."
+        },
+        {
+          "type": "diagram",
+          "tag": "The big picture · Figure 2.1",
+          "title": "Unit 2: tools to organise a growing program",
+          "mermaid": "mindmap\n  root((Unit 2))\n    Classes\n      Creating classes\n      Instance methods\n      Inheritance\n      Polymorphism\n      Exception classes\n    One item at a time\n      Iterators\n      Generators\n    Functions\n      Parameters\n      Variable arguments\n      Scope\n    Modules",
+          "caption": "Figure 2.1: Concept map of Unit 2. Classes get six of the nine sessions.",
+          "notes": "~2 min. A class keeps data together with the functions that work on it. The windows of Unit 5 and the threads of Unit 8 are built from classes too. Classes are new: type every example."
+        },
+        {
+          "type": "bigidea",
+          "tag": "2.1 · Definitions",
+          "title": "Class and object",
+          "statement": "A **class** is a blueprint: what data a kind of thing has and what it can do. An **object** (an **instance**) is one actual thing made from a class.",
+          "sub": "**Attribute** = a piece of data of an object (a price). **Method** = a function of an object (sell one plate).",
+          "notes": "~3 min. Hold up the blank admission form: this is the class. The two filled copies are objects; the boxes are attributes. Ask: what is the name on the blank form? There is none: that is why Book.title has no meaning. Object-oriented programming (OOP) = writing programs as objects that hold data and methods together."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.1 · Figure 2.2",
+          "title": "One class, two objects, each with its own data",
+          "mermaid": "flowchart TB\n  C[\"class Item<br/>data: name, price, stock<br/>action: sell\"] --> A[\"object 1<br/>momo, 180, 40\"]\n  C --> B[\"object 2<br/>tea, 35, 100\"]",
+          "caption": "Figure 2.2: one design, many objects, each with its own answers.",
+          "notes": "~3 min. Point: the class says WHICH data (name, price, stock); each object holds its own VALUES. One design of a form, many filled-in forms."
+        },
+        {
+          "type": "code",
+          "tag": "2.1 · Live at >>>",
+          "title": "You have used classes since your first program",
+          "code": ">>> type(\"momo\")\n<class 'str'>\n>>> type([180, 35])\n<class 'list'>\n>>> \"momo\".upper()\n'MOMO'",
+          "highlight": [
+            2,
+            5
+          ],
+          "callouts": [
+            "`str` is a class",
+            "`\"momo\"` is an object of it",
+            "`upper()` is one of its methods",
+            "In Python **every value is an object**"
+          ],
+          "notes": "~4 min. Type type(\"momo\") live and let students call out the class of other values. Ask: in marks = [70, 80], what is the class, the object and one method? (list; the list [70, 80]; append). Now we make classes of our own."
+        },
+        {
+          "type": "table",
+          "tag": "2.1 · Compare",
+          "title": "The four ideas of OOP",
+          "headers": [
+            "Idea",
+            "Meaning",
+            "Topic"
+          ],
+          "rows": [
+            [
+              "**Encapsulation**",
+              "data and its methods together; change data only through methods",
+              "2.4"
+            ],
+            [
+              "**Abstraction**",
+              "use an object by what it does, not how",
+              "2.4"
+            ],
+            [
+              "**Inheritance**",
+              "build a new class from an existing one",
+              "2.5"
+            ],
+            [
+              "**Polymorphism**",
+              "the same call works on different kinds of objects",
+              "2.6"
+            ]
+          ],
+          "lead": "Procedural (Python I): functions, data passed around. OOP: classes and objects, data kept inside objects.",
+          "notes": "~5 min. Procedural style suits short scripts and one calculation; OOP suits larger programs with many similar things. Name the four ideas only; each gets its own topic. Do not define them in depth today."
+        },
+        {
+          "type": "bigidea",
+          "tag": "2.1 · Worked example",
+          "title": "From a description to a class design",
+          "statement": "\"The library has books. Each book has a title and a number of copies. A student can borrow a copy or return one.\"",
+          "sub": "Find the thing, its **nouns** and its **verbs**.",
+          "notes": "~2 min. Read the description aloud. Pairs underline the thing, the nouns and the verbs before you show the next slide."
+        },
+        {
+          "type": "algorithm",
+          "tag": "2.1 · Worked example",
+          "title": "Four steps from description to class",
+          "steps": [
+            "Find the thing described: a book → class `Book`",
+            "Find its data (nouns): title, copies → attributes",
+            "Find its actions (verbs): borrow, return → methods",
+            "Check with two objects: \"Muna Madan\", 2 copies and \"Learning Python\", 3 copies",
+            "Same attributes, different values: one class, two objects"
+          ],
+          "notes": "~5 min. Compare with what the pairs underlined. Step 4 is the check: the two books have the same kinds of data with different values, so one class and two objects is right."
+        },
+        {
+          "type": "activity",
+          "tag": "2.1 · Your turn",
+          "title": "Design a Bus class on paper",
+          "mode": "pairs",
+          "minutes": 7,
+          "task": "\"A bus has a route and a number of seats. Passengers can book seats, and the conductor can ask how many are free.\" The class is `Bus`. List its attributes and its methods. No code.",
+          "notes": "~7 min. Pairs, paper only. Answer: attributes route, number of seats, number of booked seats. Methods: book seats, give the number of free seats. Free seats need not be stored: they are seats minus booked. Take two or three designs from the room."
+        },
+        {
+          "type": "activity",
+          "tag": "2.1 · Check yourself",
+          "title": "Classes or objects?",
+          "mode": "individual",
+          "minutes": 3,
+          "task": "A college has 500 students. How many `Student` classes and how many `Student` objects does its program need? Explain.",
+          "notes": "~3 min. Answer: one Student class and 500 Student objects. All students have the same kinds of data, so one plan is enough, but each has different values. Misconception to name: 'a class and an object are the same thing'. The class is only the plan; Book has no title, each Book object has one."
+        },
+        {
+          "type": "code",
+          "tag": "2.2 · New-style classes",
+          "title": "With or without (object): the same class",
+          "code": ">>> class Cup:\n...     pass\n...\n>>> class Plate(object):\n...     pass\n...\n>>> Cup.__bases__, Plate.__bases__\n((<class 'object'>,), (<class 'object'>,))\n>>> isinstance(Cup(), object), isinstance(\"momo\", object)\n(True, True)",
+          "highlight": [
+            1,
+            4,
+            8
+          ],
+          "notes": "~4 min. Old books write class Student(object):. Early Python had two systems (built-in types and programmers' classes); Python 2.2 joined them in new-style classes, but you had to write (object). Python 3 removed old-style classes. A base class is a class another class is built from (2.5). Say: old books write (object); you do not need to. Point at the lines: pass fills an empty class body; __bases__ holds the base classes, and both have object; isinstance(x, C) asks whether x is an object of C."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.2 · Figure 2.3",
+          "title": "In Python 3 every class comes from object",
+          "mermaid": "flowchart TD\n  O[object] --> S[str]\n  O --> L[list]\n  O --> C[Cup]\n  O --> P[Plate]",
+          "caption": "Figure 2.3: an arrow goes from a base class to a class built from it.",
+          "notes": "~2 min. Built-in types and your own classes are now one system, all with object at the root. So isinstance(5, object) is True."
+        },
+        {
+          "type": "table",
+          "tag": "2.2 · Compare",
+          "title": "Old-style and new-style classes",
+          "headers": [
+            "Criterion",
+            "Old-style (Python 2 only)",
+            "New-style"
+          ],
+          "rows": [
+            [
+              "Python 2",
+              "`class A:`",
+              "`class A(object):`"
+            ],
+            [
+              "Python 3",
+              "does not exist",
+              "`class A:`"
+            ],
+            [
+              "Base class `object`",
+              "no",
+              "yes"
+            ],
+            [
+              "Built-ins and your classes",
+              "two systems",
+              "one system"
+            ],
+            [
+              "`super()` (2.5)",
+              "does not work",
+              "works"
+            ]
+          ],
+          "notes": "~4 min. Misconception: 'Without (object), my class is old-style.' True in Python 2 only, so many websites still say it. In Python 3 class Cup: and class Cup(object): are the same; write the short form. Ask: you find class Bill(object): in an old program; must you change it? (No; it means the same.)"
+        },
+        {
+          "type": "summary",
+          "points": [
+            "A class is the **plan**; an object is one thing built from it",
+            "Attributes = data; methods = actions",
+            "Design: thing → class, nouns → attributes, verbs → methods",
+            "Every value in Python is an object",
+            "Python 3: every class is new-style (`object` at the root)"
+          ],
+          "notes": "~1 min. Read the points with the class."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "A bank has 2,000 accounts. How many `Account` classes does it need? How many objects?",
+            "\"A hotel room has a number and a price. A guest can book it.\" Name one attribute and one method."
+          ],
+          "answers": [
+            "1 class; 2,000 objects.",
+            "Attribute: number or price. Method: book."
+          ],
+          "notes": "~4 min. Collect the slips."
+        }
+      ]
+    },
+    {
+      "title": "Writing a class",
+      "topics": "2.3",
+      "objectives": [
+        "Write a class with `__init__` and instance attributes",
+        "Explain what happens when an object is created",
+        "Read the TypeError and AttributeError of a class"
+      ],
+      "notes": "Session 2 of 9 (60 min, lab). Type book.py together, line by line. Leave fine_per_day out today; it comes in Session 3.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "2.1 · Check yourself",
+          "minutes": 5,
+          "questions": [
+            "In `marks = [70, 80]`, name the class, the object and one method you could call."
+          ],
+          "answers": [
+            "Class `list`; the object is the list `[70, 80]` that `marks` refers to; a method: `append()` (or `sort()`, `pop()`)."
+          ],
+          "notes": "~5 min. Alone, then take answers. Ask a second student for another method."
+        },
+        {
+          "type": "bigidea",
+          "tag": "2.3 · Definitions",
+          "title": "Three new words: __init__, self, instance attribute",
+          "statement": "**`__init__`** runs automatically when an object is created and gives it its first attributes. **`self`** is the object the method is working on.",
+          "sub": "Say \"dunder init\": **d**ouble **under**score. An **instance attribute** belongs to one object: `self.title = ...`",
+          "notes": "~3 min. The class statement creates a class: class Name: followed by an indented body. Read every self. aloud as 'my': self.title is 'my title'."
+        },
+        {
+          "type": "code",
+          "tag": "2.3 · Type it together",
+          "title": "book.py: a first class",
+          "code": "class Book:\n    \"\"\"One title in the college library.\"\"\"\n\n    def __init__(self, title, copies=1):\n        self.title = title\n        self.copies = copies\n\nb1 = Book(\"Learning Python\", 3)\nb2 = Book(\"Muna Madan\")\nprint(b1.title, b1.copies)\nprint(b2.title, b2.copies)\nb1.copies = b1.copies - 1\nprint(b1.copies, b2.copies)",
+          "highlight": [
+            1,
+            4,
+            5,
+            8
+          ],
+          "callouts": [
+            "Class names: `Book`, `BusTicket` (PEP 8)",
+            "Output: `Learning Python 3`",
+            "`Muna Madan 1`",
+            "`2 1`: only `b1` changed"
+          ],
+          "notes": "~8 min. Type it line by line with the class. Stop at self.title = title and ask: which title is in the object? (the left one, self.title; the right one is the parameter). A dot reads or changes an attribute: b1.copies. Run it; check the three output lines."
+        },
+        {
+          "type": "concept",
+          "tag": "2.3 · The key line",
+          "title": "self.title = title: two different titles",
+          "points": [
+            "Right side `title`: a **local** parameter",
+            "It disappears when `__init__` ends",
+            "Left side `self.title`: stored **in the object**",
+            "`title = title` stores nothing"
+          ],
+          "code": "def __init__(self, title, copies=1):\n    self.title = title\n    self.copies = copies",
+          "highlight": [
+            2
+          ],
+          "split": 0.5,
+          "notes": "~4 min. Ask: what goes wrong with title = title instead? (only the local variable gets its own value again; nothing is stored, so b.title later raises an AttributeError)."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.3 · Figure 2.4",
+          "title": "What happens in Book(\"Learning Python\", 3)",
+          "mermaid": "flowchart LR\n  A[\"Book(...)\"] --> B[empty object]\n  B --> C[\"__init__(self, ...)\"]\n  C --> D[values stored]\n  D --> E[b1 refers to it]",
+          "caption": "Figure 2.4: you give two values; Python adds the object as self.",
+          "notes": "~4 min. Walk the four steps: 1 Python creates a new, empty Book object. 2 It calls __init__ with that object as self, then your arguments. 3 self.title = title stores the value in the object. 4 The finished object is given back, and b1 refers to it. You never pass self yourself."
+        },
+        {
+          "type": "activity",
+          "tag": "2.3 · Act it out",
+          "title": "Be Python, be __init__",
+          "mode": "class",
+          "minutes": 6,
+          "steps": [
+            "Student A is Python: hands over a blank card (the new object)",
+            "Student B is `__init__`: receives the card as `self`, plus the title and copies",
+            "B writes title and copies on the card",
+            "A gives the card to `b1`. Repeat for `Book(\"Muna Madan\")`"
+          ],
+          "notes": "~6 min. Use Figure 2.4. For Muna Madan, B must write copies = 1 from the default. Ask: Book(\"Muna Madan\") gives one argument but __init__ has three parameters; where do the others come from? (self is the new object, which Python passes; copies takes its default, 1)."
+        },
+        {
+          "type": "activity",
+          "tag": "2.3 · Break it on purpose",
+          "title": "Predict, then run",
+          "mode": "individual",
+          "minutes": 3,
+          "steps": [
+            "Type `b = Book()`. Predict first: what happens?",
+            "Type `b = Book(\"Muna Madan\")`, then `b.author`",
+            "Read the **last line** of each error"
+          ],
+          "code": "b = Book()\nb = Book(\"Muna Madan\")\nb.author",
+          "notes": "~3 min. Students write predictions before they run anything. The next slide shows the two errors."
+        },
+        {
+          "type": "compare",
+          "tag": "2.3 · Two clear errors",
+          "title": "Missing value or missing attribute",
+          "left": {
+            "heading": "Book(): TypeError",
+            "points": [
+              "A needed value is missing",
+              "No default for `title`"
+            ],
+            "code": "TypeError: Book.__init__() missing 1\nrequired positional argument: 'title'"
+          },
+          "right": {
+            "heading": "b.author: AttributeError",
+            "points": [
+              "The object has no such attribute",
+              "Only `title` and `copies` were stored"
+            ],
+            "code": "AttributeError: 'Book' object has no\nattribute 'author'"
+          },
+          "notes": "~5 min. In the notes this runs with a one-parameter Book (title only); the error is the same with ours. Read each last line aloud: the kind of error, then the reason. Sticking point: if someone gets 'Wallet() takes no arguments' later, check the spelling of __init__ (single underscores or __int__)."
+        },
+        {
+          "type": "warning",
+          "tag": "Sticking point · Brackets",
+          "title": "Forgetting the brackets",
+          "wrong": {
+            "text": "This gives the class a second name. No object is made.",
+            "code": "b = Book"
+          },
+          "right": {
+            "text": "Brackets call the class and make an object.",
+            "code": "b = Book(\"Muna Madan\")"
+          },
+          "notes": "~2 min. The same idea returns in 2.10 with f and f()."
+        },
+        {
+          "type": "activity",
+          "tag": "2.3 · Your turn",
+          "title": "A Student class",
+          "mode": "pairs",
+          "minutes": 10,
+          "steps": [
+            "Write a class `Student` with `name` and `roll`",
+            "Make two objects",
+            "Change the roll of one",
+            "Print both: did only one change?"
+          ],
+          "notes": "~10 min. Pairs at the computer. Walk round and check self in both places: the __init__ header and self.name/self.roll. Look for name = name (stores nothing). Expected: only the changed object shows the new roll."
+        },
+        {
+          "type": "activity",
+          "tag": "2.3 · Check yourself",
+          "title": "Two quick checks",
+          "mode": "individual",
+          "minutes": 5,
+          "steps": [
+            "In `__init__`, what goes wrong if you write `title = title` instead of `self.title = title`?",
+            "The call `Book(\"Muna Madan\")` gives one argument, but `__init__(self, title, copies=1)` has three parameters. Where do the other two values come from?"
+          ],
+          "notes": "~5 min. 1: only the local variable is assigned; nothing is stored in the object, so b.title raises an AttributeError. 2: self is the new object, which Python passes; copies takes its default, 1."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "`class Book:` creates a class; `Book(...)` makes an object",
+            "`__init__` runs once for each new object",
+            "`self.title = title` stores data **in the object**",
+            "You never pass `self`; Python adds it",
+            "Read the last line of an error first"
+          ],
+          "notes": "~1 min. Read the points with the class."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "When does `__init__` run?",
+            "What is wrong with `name = name` inside `__init__`?"
+          ],
+          "answers": [
+            "When an object is created.",
+            "Nothing is stored in the object."
+          ],
+          "notes": "~4 min. Collect the slips."
+        }
+      ]
+    },
+    {
+      "title": "Shared data, and what self is",
+      "topics": "2.3, 2.4",
+      "objectives": [
+        "Choose between a class and an instance attribute",
+        "Avoid the shared-list trap",
+        "Explain `self` and write `__str__`"
+      ],
+      "notes": "Session 3 of 9 (60 min, lab). The hardest idea today: reading looks in the object, then the class; assigning always writes in the object (Figure 2.5).",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "2.3 · Retrieval",
+          "minutes": 5,
+          "questions": [
+            "Write `__init__` for a class `Bus` with `seats`, from memory."
+          ],
+          "answers": [
+            "`class Bus:` / `def __init__(self, seats):` / `self.seats = seats`"
+          ],
+          "notes": "~5 min. On paper, no notes. Check self in two places: the header and self.seats."
+        },
+        {
+          "type": "code",
+          "tag": "2.3 · Class attribute",
+          "title": "Add fine_per_day to book.py",
+          "code": "class Book:\n    \"\"\"One title in the college library.\"\"\"\n    fine_per_day = 5\n\n    def __init__(self, title, copies=1):\n        self.title = title\n        self.copies = copies\n\nb1 = Book(\"Learning Python\", 3)\nb2 = Book(\"Muna Madan\")\nprint(b1.fine_per_day, b2.fine_per_day)",
+          "highlight": [
+            3,
+            6,
+            7
+          ],
+          "callouts": [
+            "Class attribute: in the class body, **shared**",
+            "Instance attributes: one set per book",
+            "Output: `5 5`"
+          ],
+          "notes": "~4 min. A class attribute is written directly in the class body and is shared by all objects of the class. Both books print 5 although neither stored it."
+        },
+        {
+          "type": "table",
+          "tag": "2.3 · Instance and class attributes",
+          "title": "Change the class, then change one object",
+          "headers": [
+            "You type",
+            "b1.fine_per_day",
+            "b2.fine_per_day",
+            "Book.fine_per_day"
+          ],
+          "mono": [
+            0
+          ],
+          "rows": [
+            [
+              "b1, b2 = Book(), Book()",
+              "5",
+              "5",
+              "5"
+            ],
+            [
+              "Book.fine_per_day = 10",
+              "10",
+              "10",
+              "10"
+            ],
+            [
+              "b1.fine_per_day = 2",
+              "2",
+              "10",
+              "10"
+            ]
+          ],
+          "reveal": true,
+          "notes": "~4 min. For the whole build: before each row appears, ask the class to predict the three values. Row 2: the class changed, so both books see it. Row 3: assignment created a new instance attribute in b1, which hides the class attribute for b1 only. The notes' output: (10, 10) then (2, 10, 10)."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.3 · Figure 2.5",
+          "title": "Reading b1.fine_per_day: object first, then class",
+          "mermaid": "flowchart LR\n  A[\"b1.fine_per_day\"] --> B{In the object?}\n  B -->|yes| C[Use that value]\n  B -->|no| D{In the class or its bases?}\n  D -->|yes| E[Use the shared value]\n  D -->|no| F[AttributeError]",
+          "caption": "Figure 2.5: reading searches; assigning always writes in the object.",
+          "notes": "~4 min. Use it for: instance attribute = data that differs (title, copies), created with self.name = ... in __init__; class attribute = data common to all (a fine rate, a counter), changed with Book.fine_per_day = 10."
+        },
+        {
+          "type": "question",
+          "tag": "ConcepTest 1",
+          "question": "What does this print?",
+          "code": "class Bus:\n    seats = 30\n\na, b = Bus(), Bus()\na.seats = 20\nprint(b.seats, Bus.seats)",
+          "options": [
+            "`20 20`",
+            "`30 30`",
+            "`30 20`",
+            "an AttributeError"
+          ],
+          "answer": "B",
+          "explain": "`a.seats = 20` creates an instance attribute in `a` only. `b` and `Bus` still read the shared 30.",
+          "notes": "~6 min. Vote, pairs discuss for 2 minutes, vote again. A: thinks a.seats = 20 changes the shared value. C: thinks the class changes but b keeps an old copy. D: thinks b has no seats because there is no __init__."
+        },
+        {
+          "type": "code",
+          "tag": "2.3 · Worked example",
+          "title": "member.py: a class attribute as a counter",
+          "code": "class Member:\n    total = 0\n\n    def __init__(self, name):\n        Member.total += 1\n        self.name = name\n        self.number = Member.total\n\nfor name in [\"Sita\", \"Ram\", \"Gita\"]:\n    m = Member(name)\n    print(m.number, m.name)\nprint(\"Members:\", Member.total)",
+          "highlight": [
+            2,
+            5,
+            7
+          ],
+          "callouts": [
+            "Output: `1 Sita`, `2 Ram`, `3 Gita`",
+            "`Members: 3`",
+            "`self.number` keeps the count at that moment",
+            "Why not `self.total += 1`?"
+          ],
+          "notes": "~5 min. Member.total += 1 runs once per new object, because __init__ runs once per object. Ask the last callout: self.total += 1 reads the class value but writes a new instance attribute, so Member.total stays 0 and so does every member's number."
+        },
+        {
+          "type": "warning",
+          "tag": "2.3 · Misconception",
+          "title": "A list in the class body is shared",
+          "wrong": {
+            "text": "One list, shared by **all** orders.",
+            "code": ">>> class Order:\n...     items = []\n...\n>>> a, b = Order(), Order()\n>>> a.items.append(\"momo\")\n>>> b.items\n['momo']"
+          },
+          "right": {
+            "text": "Create the list in `__init__`: each order gets a new one.",
+            "code": "class Order:\n    def __init__(self):\n        self.items = []"
+          },
+          "notes": "~5 min. append() changes the shared list; it does not assign, so no instance attribute is created. Picture: one notice board for the whole hostel against a notebook for each student; append() writes on the notice board."
+        },
+        {
+          "type": "activity",
+          "tag": "2.3 · Your turn",
+          "title": "MenuItem with a shared VAT",
+          "mode": "pairs",
+          "minutes": 9,
+          "steps": [
+            "Class `MenuItem`: instance attributes `name`, `price`; class attribute `vat = 0.13`",
+            "Create momo (Rs 180) and tea (Rs 35)",
+            "Print each name with its price including VAT, 2 decimals",
+            "Hint: `item.price * (1 + item.vat)`"
+          ],
+          "notes": "~9 min. Expected output: Momo: Rs 203.40 and Tea: Rs 39.55. item.vat is not found in the object, so Python uses the class attribute. Solution in the notes' answers (menu_item.py)."
+        },
+        {
+          "type": "code",
+          "tag": "2.4 · What self really is",
+          "title": "c.fill(\"tea\") means Cup.fill(c, \"tea\")",
+          "code": ">>> class Cup:\n...     def fill(self, drink):\n...         self.drink = drink\n...\n>>> c = Cup()\n>>> c.fill(\"tea\")\n>>> Cup.fill(c, \"milk\")\n>>> c.drink\n'milk'",
+          "highlight": [
+            6,
+            7
+          ],
+          "callouts": [
+            "The object before the dot becomes `self`",
+            "Both calls do the same job",
+            "`self` is only a custom: always use it"
+          ],
+          "notes": "~7 min. An instance method is a function defined inside a class that works on one object; its first parameter is self, and it is called with a dot. Write the hidden form on the board. Ask: rewrite t.fill(\"milk\") through the class (Cup.fill(t, \"milk\"))."
+        },
+        {
+          "type": "concept",
+          "tag": "2.4 · __str__",
+          "title": "__str__: how an object prints",
+          "points": [
+            "Special method: two underscores each side",
+            "`print()` or `str()` calls `__str__`",
+            "It must **return** a string",
+            "Without it: `<__main__.Cup object at 0x7f3a…>`"
+          ],
+          "code": ">>> class Cup:\n...     def __init__(self, drink):\n...         self.drink = drink\n...     def __str__(self):\n...         return f\"a cup of {self.drink}\"\n...\n>>> print(Cup(\"tea\"))\na cup of tea",
+          "highlight": [
+            4,
+            5
+          ],
+          "split": 0.4,
+          "notes": "~6 min. Python calls special methods for you: __init__ when an object is created, __str__ when print() needs text. Start a wall table 'I write / Python calls': Book(...) / __init__, print(b) / __str__."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "Reading: object first, then class",
+            "Assigning `obj.x = …` always writes in the object",
+            "Shared data → class attribute; own data → `self.x` in `__init__`",
+            "Never put a per-object list in the class body",
+            "`c.fill(\"tea\")` = `Cup.fill(c, \"tea\")`"
+          ],
+          "notes": "~1 min. Read the points with the class."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "All canteen items share one VAT rate. Is it a class or an instance attribute?",
+            "Write `t.fill(\"milk\")` as a call through the class `Cup`."
+          ],
+          "answers": [
+            "A class attribute.",
+            "`Cup.fill(t, \"milk\")`"
+          ],
+          "notes": "~4 min. Collect the slips."
+        }
+      ]
+    },
+    {
+      "title": "Methods that protect data",
+      "topics": "2.4",
+      "objectives": [
+        "Write a class with several methods that call each other",
+        "Explain encapsulation and abstraction with an example",
+        "Turn a story into a working class"
+      ],
+      "notes": "Session 4 of 9 (60 min, lab). The exit ticket is the CHECKPOINT: if fewer than about two thirds can write a small class with __init__ and one method, repeat the activity with a new story (bus card, water tank) at the start of Session 5.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "2.4 · Check yourself",
+          "minutes": 5,
+          "questions": [
+            "Rewrite `ram.deposit(500)` as a call through the class `Wallet`."
+          ],
+          "answers": [
+            "`Wallet.deposit(ram, 500)`"
+          ],
+          "notes": "~5 min. The object before the dot becomes self: two values, so two parameters. Keep this hidden form on the board for the rest of the session."
+        },
+        {
+          "type": "code",
+          "tag": "2.4 · Worked example",
+          "title": "wallet.py: a wallet that cannot be overspent",
+          "code": "class Wallet:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n    def deposit(self, amount):\n        self.balance += amount\n\n    def pay(self, amount):\n        if amount > self.balance:\n            return False\n        self.balance -= amount\n        return True\n\n    def buy(self, item, price):\n        if self.pay(price):\n            print(f\"{self.owner} bought {item}\")\n        else:\n            print(f\"{self.owner} cannot afford {item}\")",
+          "highlight": [
+            8,
+            9,
+            15
+          ],
+          "callouts": [
+            "Every payment goes through `pay()`",
+            "`pay()` refuses if too little money",
+            "`self.pay(price)`: a method calls another"
+          ],
+          "notes": "~5 min. Hook: suppose anyone can write wallet.balance = wallet.balance - 500 with Rs 100 left; the balance goes negative and nobody notices. Here the rule lives in one place. The notes' file also has docstrings; they are left out to fit."
+        },
+        {
+          "type": "code",
+          "tag": "2.4 · Worked example",
+          "title": "wallet.py, continued: run it",
+          "code": "    def __str__(self):\n        return f\"{self.owner}: Rs {self.balance:,.2f}\"\n\nsita = Wallet(\"Sita\", 200)\nram = Wallet(\"Ram\")\nsita.buy(\"momo\", 180)\nram.buy(\"momo\", 180)\nram.deposit(500)\nram.buy(\"momo\", 180)\nprint(sita)\nprint(ram)",
+          "highlight": [
+            6,
+            7,
+            9
+          ],
+          "callouts": [
+            "`Sita bought momo`",
+            "`Ram cannot afford momo`",
+            "`Ram bought momo`",
+            "`Sita: Rs 20.00`, `Ram: Rs 320.00`"
+          ],
+          "notes": "~4 min. __str__ is the last method of the class. Run it. Two objects, separate data: Ram's deposit does not touch Sita (200 - 180 = 20; 500 - 180 = 320). print(sita) calls __str__. One gap is left: deposit(-500) is still accepted; 2.7 refuses it with BadAmount."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.4 · Figure 2.6",
+          "title": "Calls made by sita.buy(\"momo\", 180)",
+          "mermaid": "flowchart LR\n  A[\"sita.buy('momo', 180)\"] --> B[\"self.pay(180)\"]\n  B --> C{\"180 > balance?\"}\n  C -->|yes| D[\"False<br/>print cannot afford\"]\n  C -->|no| E[\"True, balance = 20<br/>print bought\"]",
+          "caption": "Figure 2.6 (drawn as a flowchart): self is sita in both buy() and pay().",
+          "notes": "~4 min. Follow the call with your finger: Python runs buy with self = sita, so self.owner is \"Sita\"; buy reaches pay through self."
+        },
+        {
+          "type": "bigidea",
+          "tag": "2.4 · Key idea",
+          "title": "Encapsulation and abstraction",
+          "statement": "**Encapsulation**: the data and the rule live together, and every change goes through the methods. **Abstraction**: the caller of `buy()` does not need to know how the check works.",
+          "sub": "In `obj.method(x)`, Python passes `obj` as `self`; reach every attribute and method through `self`.",
+          "notes": "~2 min. Ask: why is sita.pay(50) better than sita.balance -= 50? (pay() checks first, so the balance never goes negative; and if the rule changes, there is one place to change)."
+        },
+        {
+          "type": "question",
+          "tag": "ConcepTest 2",
+          "question": "What does this print?",
+          "code": "class Wallet:\n    def __init__(self, balance):\n        self.balance = balance\n    def deposit(self, amount):\n        balance = self.balance + amount\nw = Wallet(100)\nw.deposit(50)\nprint(w.balance)",
+          "options": [
+            "`150`",
+            "`100`",
+            "`50`",
+            "a NameError"
+          ],
+          "answer": "B",
+          "explain": "`balance` without `self.` is a local variable of `deposit`. It disappears; the object still holds 100.",
+          "notes": "~6 min. Vote, pairs discuss, re-vote. A: does not see that balance without self. is a local variable. C: thinks the method replaces the balance with the amount. D: thinks a local variable inside a method is not allowed."
+        },
+        {
+          "type": "activity",
+          "tag": "In-class activity · From story to class",
+          "title": "Design a SIM card class on paper",
+          "mode": "pairs",
+          "minutes": 9,
+          "steps": [
+            "Read: *A SIM card has an owner and a balance. A call costs Rs 2 a minute, the same for every SIM. The owner can recharge. A call that costs more than the balance is refused.*",
+            "Write the class name, attributes, methods (6 min)",
+            "Mark each attribute **O** (one per object) or **S** (shared)",
+            "Compare with another pair (3 min)"
+          ],
+          "notes": "~9 min. Read the story aloud. Nobody types yet. In the pair check, disagreement about the rate is the point of the task: it is S, a class attribute. owner and balance are O."
+        },
+        {
+          "type": "activity",
+          "tag": "In-class activity · From story to class",
+          "title": "Write Sim in four small steps",
+          "mode": "pairs",
+          "minutes": 12,
+          "steps": [
+            "Write `__init__(self, owner, balance=0)` and run it",
+            "Add `recharge(amount)` and run it",
+            "Add `call(minutes)`, which returns True or False; run it",
+            "Add `__str__`, which returns text like `Sita: Rs 30`"
+          ],
+          "notes": "~12 min. Run after each step. Walk round: look for rate written inside __init__ (should be in the class body), and for balance without self. in call. Fast pairs: add minutes_left()."
+        },
+        {
+          "type": "code",
+          "tag": "In-class activity · Test",
+          "title": "Test with these five prints",
+          "code": "sita = Sim(\"Sita\", 50)\nram = Sim(\"Ram\")\nprint(sita.call(10), ram.call(10))\nram.recharge(100)\nprint(ram.call(10))\nprint(sita)\nprint(ram)",
+          "highlight": [
+            3,
+            5
+          ],
+          "callouts": [
+            "`True False`",
+            "`True`",
+            "`Sita: Rs 30`",
+            "`Ram: Rs 80`"
+          ],
+          "notes": "~3 min. Students type the test lines and compare. Sita: 50 - 20 = 30. Ram has 0, so his first call is refused; after a recharge of 100, a 10-minute call costs 20, leaving 80."
+        },
+        {
+          "type": "code",
+          "tag": "In-class activity · One solution",
+          "title": "sim.py: the expected class",
+          "code": "class Sim:\n    rate = 2\n\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def recharge(self, amount):\n        self.balance += amount\n\n    def call(self, minutes):\n        cost = minutes * self.rate\n        if cost > self.balance:\n            return False\n        self.balance -= cost\n        return True\n    def __str__(self):\n        return f\"{self.owner}: Rs {self.balance}\"",
+          "highlight": [
+            2,
+            12,
+            13
+          ],
+          "callouts": [
+            "`rate`: shared (S)",
+            "`self.rate` reads the class value",
+            "Refuse before changing the balance"
+          ],
+          "notes": "~1 min. Show it only after the test. Pairs compare with their own; any correct version is fine."
+        },
+        {
+          "type": "concept",
+          "tag": "2.4 · \"Private\" attributes",
+          "title": "_balance is a request, not a lock",
+          "points": [
+            "Anyone can still write `sita.balance = -999`",
+            "`self._balance`: \"internal, use my methods\"",
+            "`self.__balance` is stored as `_Wallet__balance`",
+            "This is *name mangling*: harder to touch by accident"
+          ],
+          "notes": "~3 min. Python has no private lock. One leading underscore is a custom; two leading underscores give name mangling. If asked: class methods (@classmethod, receive cls) and static methods (@staticmethod) exist, but this unit uses only instance methods."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "Methods reach data and other methods through `self`",
+            "Put the rule in one method (`pay()`): encapsulation",
+            "Callers use what an object does: abstraction",
+            "Shared values (the rate) → class attribute",
+            "`_name` = please do not touch; not a lock"
+          ],
+          "notes": "~1 min. Read the points with the class."
+        },
+        {
+          "type": "exit",
+          "tag": "Exit ticket · Checkpoint",
+          "questions": [
+            "Write a class `Tank` with `litres`, and a method `use(n)` that subtracts `n` only if there is enough.",
+            "Why is a method safer than changing `litres` directly?"
+          ],
+          "answers": [
+            "Look for `self` in four places: both headers, `self.litres` in `__init__`, `self.litres` in `use`.",
+            "The method checks first, so `litres` cannot go below 0; the rule is in one place."
+          ],
+          "notes": "~5 min. CHECKPOINT: collect and sort the slips before Session 5. If fewer than about two thirds have a working class with __init__ and one method, repeat the activity with a new story at the start of Session 5."
+        }
+      ]
+    },
+    {
+      "title": "Inheritance",
+      "topics": "2.5",
+      "objectives": [
+        "Write a child class that inherits, overrides and uses `super()`",
+        "Decide between \"is a\" and \"has a\"",
+        "Name the types of inheritance"
+      ],
+      "notes": "Session 5 of 9 (60 min, lab). If the Session 4 checkpoint was weak, repeat the story-to-class activity with a bus card or water tank first; take the time from the types table and the MRO page.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "2.4 · Check yourself",
+          "minutes": 5,
+          "questions": [
+            "Inside `pay()`, a student writes `balance -= amount`. Why does it fail?"
+          ],
+          "answers": [
+            "Without `self.`, `balance` is a local variable, read before it has a value: UnboundLocalError. Write `self.balance -= amount`."
+          ],
+          "notes": "~5 min. Or, after a weak checkpoint, the repeat activity. Link: a method reaches the object's data only through self."
+        },
+        {
+          "type": "concept",
+          "tag": "2.5 · Definitions",
+          "title": "A child class receives everything from its parent",
+          "points": [
+            "**Inheritance**: a new class takes a parent's attributes and methods",
+            "Parent = base class; child = derived class",
+            "**Overriding**: the child redefines a method",
+            "**`super()`**: reach the parent's version"
+          ],
+          "code": ">>> class Person:\n...     def greet(self):\n...         return \"Namaste\"\n...\n>>> class Student(Person):\n...     pass\n...\n>>> Student().greet()\n'Namaste'",
+          "highlight": [
+            5,
+            8
+          ],
+          "notes": "~5 min. Hook: students and teachers both have a name and a phone and both introduce themselves; copying the code means fixing every mistake twice. Write the parent in brackets: class Student(Person):. Student has no code of its own, yet it can greet."
+        },
+        {
+          "type": "code",
+          "tag": "2.5 · Worked example",
+          "title": "people.py: a parent and a child",
+          "code": "class Person:\n    def __init__(self, name, phone):\n        self.name = name\n        self.phone = phone\n\n    def introduce(self):\n        return f\"I am {self.name}\"\n\n    def contact(self):\n        return f\"{self.name}: {self.phone}\"\n\nclass Student(Person):\n    def __init__(self, name, phone, roll):\n        super().__init__(name, phone)\n        self.roll = roll\n\n    def introduce(self):\n        return super().introduce() + f\", roll {self.roll}\"",
+          "highlight": [
+            9,
+            14,
+            18
+          ],
+          "callouts": [
+            "`contact()`: written once, in `Person`",
+            "`super().__init__`: parent stores two values",
+            "Child adds `roll`",
+            "`introduce()` extends the parent's"
+          ],
+          "notes": "~4 min. Student.__init__ needs one more value, so it lets the parent store name and phone, then adds roll."
+        },
+        {
+          "type": "code",
+          "tag": "2.5 · Worked example",
+          "title": "people.py, continued: which class's code runs?",
+          "code": "class Teacher(Person):\n    def introduce(self):\n        return f\"Namaste, I teach here. My name is {self.name}\"\n\ns = Student(\"Sita\", \"9841000001\", 12)\nt = Teacher(\"Hari\", \"9841000002\")\nprint(s.introduce())\nprint(t.introduce())\nprint(s.contact())\nprint(t.contact())\nprint(isinstance(s, Person), isinstance(s, Teacher))",
+          "highlight": [
+            2,
+            6,
+            11
+          ],
+          "notes": "~1 min. Let students read it; the next slides ask which class's code runs for each print. Teacher has no __init__, so it inherits the parent's. Student.introduce extends; Teacher.introduce replaces. A student is a person, not a teacher."
+        },
+        {
+          "type": "table",
+          "tag": "2.5 · Worked example",
+          "title": "Which class's code runs?",
+          "headers": [
+            "Call",
+            "Class whose code runs",
+            "Output"
+          ],
+          "mono": [
+            0,
+            2
+          ],
+          "rows": [
+            [
+              "s.introduce()",
+              "Student, then Person",
+              "I am Sita, roll 12"
+            ],
+            [
+              "t.introduce()",
+              "Teacher",
+              "Namaste, I teach here. My name is Hari"
+            ],
+            [
+              "s.contact()",
+              "Person (inherited)",
+              "Sita: 9841000001"
+            ],
+            [
+              "isinstance(s, Person)",
+              "(built-in)",
+              "True"
+            ]
+          ],
+          "reveal": true,
+          "notes": "~2 min. Before each row appears, ask: which class's code runs, and what is printed? Teacher has no __init__, so it inherits the parent's. Student.introduce extends; Teacher.introduce replaces. A student is a person, not a teacher. t.contact() also runs Person's code: Hari: 9841000002. isinstance(s, Teacher) is False."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.5 · Figure 2.7",
+          "title": "Student and Teacher inherit from Person",
+          "mermaid": "classDiagram\n  Person <|-- Student\n  Person <|-- Teacher\n  class Person {\n    name\n    phone\n    introduce()\n    contact()\n  }\n  class Student {\n    roll\n    introduce()\n  }\n  class Teacher {\n    introduce()\n  }",
+          "caption": "Figure 2.7: the arrow points from the child to the parent.",
+          "notes": "~3 min. To find a method, Python looks in the object's class first, then the parent, and so on up to object. s.introduce() stops at Student; s.contact() goes up to Person. Ask: which class's code runs for t.contact()? (Person's)."
+        },
+        {
+          "type": "warning",
+          "tag": "2.5 · Misconception",
+          "title": "The parent's __init__ does not run by itself",
+          "wrong": {
+            "text": "The child's `__init__` overrides the parent's, so `name` is never stored.",
+            "code": "class Student(Person):\n    def __init__(self, name, roll):\n        self.roll = roll\n\nStudent(\"Sita\", 12).name\nAttributeError: 'Student' object\nhas no attribute 'name'"
+          },
+          "right": {
+            "text": "Call the parent's version first.",
+            "code": "class Student(Person):\n    def __init__(self, name, roll):\n        super().__init__(name)\n        self.roll = roll"
+          },
+          "notes": "~7 min. Here Person.__init__ takes only name (the notes' short example). Show the AttributeError live, then repair it. The parent's __init__ runs by itself only if the child has no __init__."
+        },
+        {
+          "type": "question",
+          "tag": "ConcepTest 3",
+          "question": "What does this print?",
+          "code": "class Person:\n    def role(self): return \"person\"\n    def show(self):\n        print(\"I am a\", self.role())\nclass Teacher(Person):\n    def role(self): return \"teacher\"\nTeacher().show()",
+          "options": [
+            "`I am a person`",
+            "`I am a teacher`",
+            "both lines",
+            "an AttributeError"
+          ],
+          "answer": "B",
+          "explain": "`self` is still the `Teacher` object, so `self.role()` finds `Teacher`'s `role()` first.",
+          "notes": "~6 min. Vote, discuss, re-vote. A: thinks code inside Person always calls Person's methods. C: thinks overriding adds to the parent's version. D: thinks Teacher has no show()."
+        },
+        {
+          "type": "activity",
+          "tag": "2.5 · Your turn",
+          "title": "SavingsWallet, a child of Wallet",
+          "mode": "pairs",
+          "minutes": 13,
+          "steps": [
+            "Add it at the bottom of `wallet.py`",
+            "It also stores an interest `rate` in percent",
+            "Header: `def __init__(self, owner, balance, rate):`, then `super()`",
+            "Method `add_interest()`; start with Rs 1,000 at 5%",
+            "Print the object"
+          ],
+          "notes": "~13 min. Expected: Sita: Rs 1,050.00 (1,000 x 5 / 100 = 50). Solution on the next slide."
+        },
+        {
+          "type": "code",
+          "tag": "2.5 · Your turn · Solution",
+          "title": "SavingsWallet reuses deposit() and __str__()",
+          "code": "class SavingsWallet(Wallet):\n    def __init__(self, owner, balance, rate):\n        super().__init__(owner, balance)\n        self.rate = rate\n\n    def add_interest(self):\n        self.deposit(self.balance * self.rate / 100)\n\nw = SavingsWallet(\"Sita\", 1000, 5)\nw.add_interest()\nprint(w)",
+          "highlight": [
+            3,
+            7
+          ],
+          "callouts": [
+            "Output: `Sita: Rs 1,050.00`",
+            "`deposit()` and `__str__()` are inherited"
+          ],
+          "notes": "~2 min. Runs below the Wallet class of wallet.py (the notes' answer repeats a short copy of Wallet)."
+        },
+        {
+          "type": "compare",
+          "tag": "2.5 · When to inherit",
+          "title": "\"Is a\" or \"has a\"?",
+          "left": {
+            "heading": "Is a → inherit",
+            "points": [
+              "A student *is a* person",
+              "A savings account *is an* account"
+            ],
+            "code": "class Student(Person):"
+          },
+          "right": {
+            "heading": "Has a → store",
+            "points": [
+              "A student *has a* wallet",
+              "A car *has an* engine"
+            ],
+            "code": "self.wallet = Wallet(name)"
+          },
+          "notes": "~3 min. Ask 2.5 Check yourself Q2 before revealing the right side: a car and its engine; a savings account and an account? Store the engine; inherit the account."
+        },
+        {
+          "type": "table",
+          "tag": "2.5 · Types of inheritance",
+          "title": "Five types of inheritance",
+          "headers": [
+            "Type",
+            "Shape",
+            "Example"
+          ],
+          "rows": [
+            [
+              "Single",
+              "one child, one parent",
+              "`class Student(Person)`"
+            ],
+            [
+              "Multilevel",
+              "parent, child, grandchild",
+              "`class Monitor(Student)`"
+            ],
+            [
+              "Hierarchical",
+              "one parent, several children",
+              "`Student`, `Teacher` from `Person`"
+            ],
+            [
+              "Multiple",
+              "one child, two or more parents",
+              "`class Assistant(Student, Teacher)`"
+            ],
+            [
+              "Hybrid",
+              "a mixture of the above",
+              "all these classes together"
+            ]
+          ],
+          "caption": "MRO: `Assistant().role()` searches Assistant, Student, Teacher, Person, object.",
+          "notes": "~4 min. Exam Q13 asks for these types, so keep the table. Method resolution order (MRO): the class itself, then its parents left to right, a shared grandparent after all its children. If time allows, the interactive page 'How Python finds a method' (method-lookup.html): put pass in place of Student's role() and step through the search. Multiple inheritance is hard to follow; use it rarely."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "`class Child(Parent):` inherits everything",
+            "Override what must differ",
+            "`super().__init__(...)` keeps the parent's data",
+            "Python searches the object's class, then up to `object`",
+            "\"Is a\" → inherit; \"has a\" → store"
+          ],
+          "notes": "~1 min. Read the points with the class."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "A child class has its own `__init__`. Which line keeps the parent's data?",
+            "A bus and its driver: inherit or store?"
+          ],
+          "answers": [
+            "`super().__init__(...)`",
+            "Store: a bus \"has a\" driver."
+          ],
+          "notes": "~4 min. Collect the slips."
+        }
+      ]
+    },
+    {
+      "title": "Polymorphism",
+      "topics": "2.6",
+      "objectives": [
+        "Explain polymorphism and duck typing with one checkout loop",
+        "Add a new class without changing the code that uses it",
+        "Tell overriding from overloading"
+      ],
+      "notes": "Session 6 of 9 (60 min, lab). Operator overloading is a demo only; it may be cut to reading.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "2.5 · Check yourself",
+          "minutes": 5,
+          "questions": [
+            "What would `s.introduce()` print if `Student` did not define `introduce()`?"
+          ],
+          "answers": [
+            "`I am Sita`: Python goes up to `Person` and uses its `introduce()`."
+          ],
+          "notes": "~5 min. Ask how Python finds it: Student first, not found, then the parent Person."
+        },
+        {
+          "type": "bigidea",
+          "tag": "2.6 · Definitions",
+          "title": "Polymorphism and duck typing",
+          "statement": "**Polymorphism** (\"many forms\"): the same call works on objects of different classes, and each class responds in its own way.",
+          "sub": "**Duck typing**: Python checks only that the object has the method you call, not its class. You know it already: `len(\"momo\")`, `len([1, 2])`.",
+          "notes": "~2 min. Hook: at the canteen you pay by cash, card or phone wallet. The cashier says one word, 'Pay!', and each method does it differently. Also 2 + 3 adds but \"2\" + \"3\" joins. 'If it walks like a duck and quacks like a duck, it is a duck.'"
+        },
+        {
+          "type": "code",
+          "tag": "2.6 · Worked example",
+          "title": "payments.py: one parent, three ways to pay",
+          "code": "class Payment:\n    name = \"Payment\"\n    def fee(self, amount):\n        return 0\n\nclass Cash(Payment):                # inherits fee()\n    name = \"Cash\"\n\nclass Card(Payment):\n    name = \"Card\"\n    def fee(self, amount):\n        return amount * 0.02\n\nclass PhoneWallet(Payment):\n    name = \"Phone wallet\"\n    def fee(self, amount):\n        return 5",
+          "highlight": [
+            3,
+            11,
+            16
+          ],
+          "callouts": [
+            "Card adds 2%",
+            "Phone wallet adds Rs 5",
+            "Cash adds nothing: inherits `fee()`"
+          ],
+          "notes": "~4 min. Each child overrides fee() except Cash, which uses the parent's."
+        },
+        {
+          "type": "code",
+          "tag": "2.6 · Worked example",
+          "title": "payments.py, continued: one checkout loop",
+          "code": "class Coupon:                       # not a child of Payment\n    name = \"Coupon\"\n    def fee(self, amount):\n        return -50\n\ndef checkout(method, amount):\n    print(f\"{method.name:<13}Rs {amount + method.fee(amount):.2f}\")\n\nfor method in [Cash(), Card(), PhoneWallet(), Coupon()]:\n    checkout(method, 500)\n\n# Output:\n# Cash         Rs 500.00\n# Card         Rs 510.00\n# Phone wallet Rs 505.00\n# Coupon       Rs 450.00",
+          "highlight": [
+            1,
+            7,
+            10
+          ],
+          "notes": "~6 min. method.fee(amount) is one line, but the class of the object decides which fee runs, at run time. No if chain: checkout() never asks 'are you a card?'. Coupon is not a Payment, yet it works because it has name and fee(): duck typing. Ask: what happens with checkout(\"cash\", 500)? (AttributeError: 'str' object has no attribute 'name'; a string does not quack like a payment)."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.6 · Figure 2.8",
+          "title": "The object's class decides which fee() runs",
+          "mermaid": "flowchart LR\n  A[\"method.fee(500)\"] --> B{Class of method?}\n  B -->|Cash| C[\"0\"]\n  B -->|Card| D[\"500 x 0.02 = 10\"]\n  B -->|PhoneWallet| E[\"5\"]\n  B -->|Coupon| F[\"-50\"]",
+          "caption": "Figure 2.8: the same call, four answers.",
+          "notes": "~3 min. To add a new payment method, write one new class; checkout() does not change."
+        },
+        {
+          "type": "activity",
+          "tag": "2.6 · Check yourself",
+          "title": "Add BankTransfer",
+          "mode": "pairs",
+          "minutes": 12,
+          "steps": [
+            "Add a payment `BankTransfer` with a fee of Rs 10",
+            "Add it to the list in the loop",
+            "Run: what does it print?",
+            "What did you change in `checkout()`?"
+          ],
+          "notes": "~12 min. One class with name = \"Bank transfer\" and fee() returning 10; it prints Rs 510.00. Nothing changes in checkout(): that is the point. Pairs can write it as a child of Payment or not; both work (duck typing)."
+        },
+        {
+          "type": "activity",
+          "tag": "2.6 · Your turn",
+          "title": "Circle and Rectangle",
+          "mode": "pairs",
+          "minutes": 8,
+          "steps": [
+            "Class `Circle`: attribute `r`, area 3.14 × r × r",
+            "Class `Rectangle`: attributes `l` and `b`",
+            "Each has a method `area()`; no parent needed",
+            "One loop: `for shape in [Circle(10), Rectangle(4, 5)]:`",
+            "Print the total area"
+          ],
+          "notes": "~8 min. Expected: Total area: 334.0. Solution next."
+        },
+        {
+          "type": "code",
+          "tag": "2.6 · Your turn · Solution",
+          "title": "areas.py: both classes have area()",
+          "code": "class Circle:\n    def __init__(self, r):\n        self.r = r\n\n    def area(self):\n        return 3.14 * self.r * self.r\n\nclass Rectangle:\n    def __init__(self, l, b):\n        self.l = l\n        self.b = b\n\n    def area(self):\n        return self.l * self.b\n\ntotal = 0\nfor shape in [Circle(10), Rectangle(4, 5)]:\n    total += shape.area()",
+          "highlight": [
+            5,
+            13,
+            18
+          ],
+          "callouts": [
+            "Then `print(\"Total area:\", total)`",
+            "`Total area: 334.0`",
+            "3.14 × 100 = 314, plus 4 × 5 = 20"
+          ],
+          "notes": "~2 min. Duck typing: the loop only needs area(). The last line of areas.py, print(\"Total area:\", total), is in the callout to fit."
+        },
+        {
+          "type": "table",
+          "tag": "2.6 · Operator overloading",
+          "title": "Each operator calls a special method",
+          "headers": [
+            "You write",
+            "Python calls",
+            "Purpose"
+          ],
+          "mono": [
+            0,
+            1
+          ],
+          "rows": [
+            [
+              "a + b",
+              "a.__add__(b)",
+              "add"
+            ],
+            [
+              "a == b",
+              "a.__eq__(b)",
+              "equal?"
+            ],
+            [
+              "len(a)",
+              "a.__len__()",
+              "length"
+            ],
+            [
+              "print(a)",
+              "a.__str__()",
+              "text"
+            ]
+          ],
+          "notes": "~3 min. Operator overloading = giving an operator such as + or == a meaning for your own class. Add these rows to the wall table 'I write / Python calls'. Ask: which method must Playlist define so that len(playlist) works? (__len__)."
+        },
+        {
+          "type": "code",
+          "tag": "2.6 · Demo",
+          "title": "money.py: + and == for our own class",
+          "code": "class Money:\n    def __init__(self, rupees, paisa=0):\n        total = rupees * 100 + paisa\n        self.rupees = total // 100\n        self.paisa = total % 100\n    def __add__(self, other):\n        return Money(self.rupees + other.rupees,\n                     self.paisa + other.paisa)\n    def __eq__(self, other):\n        return (self.rupees == other.rupees\n                and self.paisa == other.paisa)\n    def __str__(self):\n        return f\"Rs {self.rupees}.{self.paisa:02d}\"\n\nmomo = Money(180, 75)\ntea = Money(35, 50)\nprint(momo + tea)\nprint(Money(1, 50) == Money(0, 150))",
+          "highlight": [
+            6,
+            9,
+            17
+          ],
+          "callouts": [
+            "`Rs 216.25`",
+            "`True`",
+            "75 + 50 paisa = Rs 1.25",
+            "In `momo + tea`, `self` is `momo`"
+          ],
+          "notes": "~5 min. Demo only. other is tea. Without __eq__, two different objects are never equal, even with the same data, because the default == asks 'the same object?'."
+        },
+        {
+          "type": "warning",
+          "tag": "2.6 · Misconception",
+          "title": "No method overloading in Python",
+          "wrong": {
+            "text": "Two methods, same name: the second **replaces** the first.",
+            "code": "class Bill:\n    def total(self, a): return a\n    def total(self, a, b): return a + b\n\nBill().total(180)\nTypeError: Bill.total() missing 1\nrequired positional argument: 'b'"
+          },
+          "right": {
+            "text": "One method with a default value (or `*args`, 2.12).",
+            "code": "class Bill:\n    def total(self, a, b=0):\n        return a + b"
+          },
+          "notes": "~2 min. Method overloading (same name, different parameters) works in Java, not in Python."
+        },
+        {
+          "type": "activity",
+          "tag": "Exam preview · Q4, Q13",
+          "title": "Exam preview",
+          "mode": "pairs",
+          "minutes": 3,
+          "steps": [
+            "Q4 (2 marks): Differentiate between method overriding and method overloading. Which one does Python support directly?",
+            "Read Q13 (10 marks): inheritance, its types, overriding, `super()`, polymorphism with `Employee`"
+          ],
+          "notes": "~3 min. Q4 answer: overriding = a child redefines a parent's method and the child's version is used; overloading = several methods with the same name but different parameters in one class. Python supports overriding; a second definition replaces the first, so use defaults or *args. Q13: point out that Sessions 5 and 6 cover every part."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "One call, many classes: each answers its own way",
+            "Python chooses by the object's class, at run time",
+            "Duck typing: only the method must exist",
+            "Special methods give operators a meaning (`__add__`)",
+            "Same name twice in a class: the second wins"
+          ],
+          "notes": "~1 min. Read the points with the class."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "What must an object have so that `checkout()` accepts it?",
+            "What happens if one class has two methods named `total`?"
+          ],
+          "answers": [
+            "`name` and `fee()`.",
+            "The second replaces the first."
+          ],
+          "notes": "~4 min. Collect the slips."
+        }
+      ]
+    },
+    {
+      "title": "Exception classes; iterators",
+      "topics": "2.7, 2.8",
+      "objectives": [
+        "Use the exception class tree: a parent catches its children",
+        "Define and raise a custom exception",
+        "Explain `iter()`, `next()` and write an iterator class"
+      ],
+      "notes": "Session 7 of 9 (60 min, lab). Use only the small try/except today; Unit 3 teaches exception handling fully. Do not cut the exception tree: Unit 3 needs it.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "2.5 · Figure 2.9",
+          "minutes": 5,
+          "questions": [
+            "Is a `Student` object also a `Person`?",
+            "Now: is a `KeyError` also a `LookupError`?"
+          ],
+          "answers": [
+            "Yes: `isinstance(s, Person)` is True; a student *is a* person.",
+            "Yes: `KeyError` is a child class of `LookupError`."
+          ],
+          "notes": "~5 min. Q2 is a guess at this point; the tree on the next slide answers it. Errors are classes too."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.7 · Figure 2.9",
+          "title": "Part of the exception class hierarchy",
+          "mermaid": "flowchart TD\n  B[BaseException] --> K[KeyboardInterrupt]\n  B --> E[Exception]\n  E --> A[ArithmeticError] --> Z[ZeroDivisionError]\n  E --> L[LookupError]\n  L --> I[IndexError]\n  L --> KE[KeyError]\n  E --> V[ValueError]\n  E --> T[TypeError]",
+          "caption": "Figure 2.9 (part): arrows go from parent to child. BaseException comes from object; the notes also show OSError and NameError.",
+          "notes": "~4 min. The full figure in the notes also has object at the top, OSError → FileNotFoundError and NameError → UnboundLocalError under Exception. An exception is an object Python creates when an error happens while the program runs; its class names the kind of error. Exception is the parent of nearly all errors a program can deal with. KeyboardInterrupt (Ctrl+C) sits outside it, so code that handles ordinary errors does not block Ctrl+C. Ask: does except ArithmeticError catch 10 / 0? (yes, ZeroDivisionError is its child)."
+        },
+        {
+          "type": "bigidea",
+          "tag": "2.7 · Definitions",
+          "title": "Raise, catch, and a parent catches its children",
+          "statement": "To **raise** is to signal an error: normal flow stops. `except LookupError` catches a `LookupError` **and every child** of it.",
+          "sub": "A **custom exception** is a class you write by inheriting from `Exception`.",
+          "notes": "~2 min. To catch = deal with it so the program continues. If a line in the try block raises, Python jumps to the except block, provided the exception is an object of the class named there; by inheritance that includes every child."
+        },
+        {
+          "type": "code",
+          "tag": "2.7 · lookup.py",
+          "title": "LookupError catches both of its children",
+          "code": "menu = {\"momo\": 180}\nqueue = [\"Sita\", \"Ram\"]\n\ntry:\n    print(menu[\"pizza\"])\nexcept LookupError as e:\n    print(\"Caught\", type(e).__name__)\n\ntry:\n    print(queue[5])\nexcept LookupError as e:\n    print(\"Caught\", type(e).__name__, \"-\", e)\n\nprint(issubclass(KeyError, LookupError),\n      issubclass(ValueError, LookupError))",
+          "highlight": [
+            6,
+            11,
+            14
+          ],
+          "callouts": [
+            "`Caught KeyError`",
+            "`Caught IndexError - list index out of range`",
+            "`True False`",
+            "`except ValueError` would catch neither"
+          ],
+          "notes": "~4 min. Predict each line before running. e is the exception object; type(e).__name__ is its class name."
+        },
+        {
+          "type": "code",
+          "tag": "2.7 · Worked example",
+          "title": "wallet_errors.py: a custom exception family",
+          "code": "class WalletError(Exception):\n    \"\"\"Parent of all wallet errors.\"\"\"\n\nclass BadAmount(WalletError):\n    pass\n\nclass LowBalance(WalletError):\n    def __init__(self, need, have):\n        super().__init__(f\"need Rs {need}, have Rs {have}\")\n        self.short = need - have\n\ndef pay(balance, amount):\n    if amount <= 0:\n        raise BadAmount(\"amount must be above 0\")\n    if amount > balance:\n        raise LowBalance(amount, balance)\n    return balance - amount",
+          "highlight": [
+            1,
+            7,
+            9,
+            16
+          ],
+          "callouts": [
+            "One parent for the program",
+            "A child per problem; `pass` is often enough",
+            "`LowBalance` stores how much is short",
+            "Raise where the problem is found"
+          ],
+          "notes": "~5 min. super().__init__(message) gives the message to Exception, which shows it in the traceback. This closes the gap from 2.4: a negative amount is now refused with BadAmount."
+        },
+        {
+          "type": "code",
+          "tag": "2.7 · Worked example",
+          "title": "Catch where you know what to do",
+          "code": "for amount in [60, -5, 180]:\n    try:\n        print(\"Left:\", pay(100, amount))\n    except LowBalance as e:\n        print(\"Please add Rs\", e.short)\n    except WalletError as e:\n        print(\"Wallet problem:\", e)\nprint(pay(100, 180))",
+          "highlight": [
+            4,
+            6,
+            8
+          ],
+          "callouts": [
+            "`Left: 40`",
+            "`Wallet problem: amount must be above 0`",
+            "`Please add Rs 80`",
+            "Last line: not caught, so a traceback"
+          ],
+          "notes": "~4 min. The traceback ends: LowBalance: need Rs 180, have Rs 100. Python tries the except lines from top to bottom and uses the first that fits, so the child (LowBalance) comes before the parent (WalletError). Ask: what if except WalletError came first? ('Please add Rs 80' would never print). The last line has no try, so the exception stops the program: nobody can ignore it, unlike returning False. Misconception: a custom exception should not inherit from BaseException, or except Exception would not catch it."
+        },
+        {
+          "type": "activity",
+          "tag": "2.7 · Your turn",
+          "title": "InvalidMarks, a child of ValueError",
+          "mode": "pairs",
+          "minutes": 6,
+          "steps": [
+            "Write `class InvalidMarks(ValueError): pass`",
+            "Function `check(marks)` raises it with `marks must be 0 to 100`, else returns `marks`",
+            "Test 75 and 120 in a loop with `try` / `except ValueError as e`",
+            "Why does this `except` catch your exception?"
+          ],
+          "notes": "~6 min. Expected: OK: 75 and Error: marks must be 0 to 100. InvalidMarks is a child of ValueError, so except ValueError catches it."
+        },
+        {
+          "type": "code",
+          "tag": "2.8 · iter() and next() by hand",
+          "title": "A bookmark in a list",
+          "code": ">>> orders = [\"momo\", \"tea\"]\n>>> it = iter(orders)\n>>> next(it)\n'momo'\n>>> next(it)\n'tea'\n>>> next(it)\nStopIteration\n>>> next(orders)\nTypeError: 'list' object is not an iterator",
+          "highlight": [
+            2,
+            8,
+            10
+          ],
+          "callouts": [
+            "`iter()` gives an iterator",
+            "Each `next()` gives the next item",
+            "No more items: `StopIteration`",
+            "A list itself is not an iterator"
+          ],
+          "notes": "~4 min. Type it live; the traceback lines are shortened to the last line. Hook: for works on a list, a string, a dict and a range, which are very different inside. How? A book is an iterable; your bookmark is the iterator. You met an iterator in Python I: zip()."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.8 · Figure 2.10",
+          "title": "A for loop is iter() plus repeated next()",
+          "mermaid": "flowchart LR\n  A[\"it = iter(orders)\"] --> B[\"next(it)\"]\n  B --> C{StopIteration?}\n  C -->|no| D[item = the value]\n  D --> E[Run the body]\n  E --> B\n  C -->|yes| F[Statement after the loop]",
+          "caption": "Figure 2.10: the loop stops quietly at StopIteration.",
+          "notes": "~3 min. for item in orders: calls iter(orders) once, then next() before every pass."
+        },
+        {
+          "type": "table",
+          "tag": "2.8 · Definitions",
+          "title": "Iterable or iterator?",
+          "headers": [
+            "Criterion",
+            "Iterable",
+            "Iterator"
+          ],
+          "rows": [
+            [
+              "Examples",
+              "list, str, dict, range",
+              "`iter([1, 2])`, `zip()`, `Countdown`"
+            ],
+            [
+              "Must have",
+              "`__iter__`",
+              "`__iter__` and `__next__`"
+            ],
+            [
+              "`next(x)`",
+              "TypeError (if not also an iterator)",
+              "next item or StopIteration"
+            ],
+            [
+              "Loop twice",
+              "yes",
+              "second loop gets nothing"
+            ]
+          ],
+          "lead": "**Iterator**: gives items one at a time through `next()` and remembers its place.",
+          "notes": "~3 min. An iterable (Unit 1) is an object from which iter() can get an iterator. Misconception: 'a list is an iterator because I can loop over it'. A list has no memory of a place; each loop asks it for a new iterator, so nested loops over one list work. Several readers can each have a bookmark in one book."
+        },
+        {
+          "type": "code",
+          "tag": "2.8 · Worked example",
+          "title": "countdown.py: a class that works in a for loop",
+          "code": "class Countdown:\n    def __init__(self, start):\n        self.now = start\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.now <= 0:\n            raise StopIteration\n        value = self.now\n        self.now -= 1\n        return value\n\nc = Countdown(3)\nfor n in c:\n    print(n)\nprint(\"Again:\", list(c))",
+          "highlight": [
+            5,
+            8,
+            10
+          ],
+          "callouts": [
+            "Output: `3`, `2`, `1`",
+            "`Again: []`: used up",
+            "`list(Countdown(3))` → `[3, 2, 1]`"
+          ],
+          "notes": "~7 min. The iterator protocol: __iter__ returns the iterator (iter(x) calls it); __next__ returns the next item or raises StopIteration (next(x) calls it). __next__ checks for the end first, then saves the value, moves on and returns it. An iterator goes forward only: after the loop c.now is 0. The notes' last line, print(\"New object:\", list(Countdown(3))), is in the callout. Ask: what if __next__ never raised StopIteration? (an endless loop: 0, -1, -2, ...)."
+        },
+        {
+          "type": "activity",
+          "tag": "2.8 · Your turn",
+          "title": "An iterator of multiples",
+          "mode": "individual",
+          "minutes": 8,
+          "steps": [
+            "Class `Multiples(n, limit)` gives n, 2n, 3n, … up to and including `limit`",
+            "In `__init__` store `n`, `limit` and `self.now = n`",
+            "In `__next__` stop when `self.now > self.limit`",
+            "Print `list(Multiples(7, 30))`; finish at home"
+          ],
+          "notes": "~8 min. Expected: [7, 14, 21, 28]. In __next__: save value = self.now, then self.now += self.n."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "Exceptions are classes in an inheritance tree",
+            "`except Parent` catches every child",
+            "Custom exception: `class X(Exception)`; child before parent in `except`",
+            "`for` = `iter()` once + `next()` until StopIteration",
+            "Iterator: `__iter__` and `__next__`"
+          ],
+          "notes": "~1 min. Read the points with the class."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "Does `except LookupError` catch an IndexError? Why?",
+            "What does `next()` do after the last item?"
+          ],
+          "answers": [
+            "Yes: IndexError is a child of LookupError.",
+            "It raises StopIteration."
+          ],
+          "notes": "~4 min. Collect the slips."
+        }
+      ]
+    },
+    {
+      "title": "Generators; functions and parameters",
+      "topics": "2.9 – 2.11",
+      "objectives": [
+        "Write a generator function with `yield` and predict when lines run",
+        "Store and pass functions as values",
+        "Use keyword-only parameters and explain what a function receives"
+      ],
+      "notes": "Session 8 of 9 (60 min, lab). The hardest idea today: yield pauses a function. In Python I a function ran to its end in one go.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "2.8 · Check yourself",
+          "minutes": 5,
+          "questions": [
+            "`it = iter(\"tea\")`. What do three calls of `next(it)` give, and what does the fourth do?"
+          ],
+          "answers": [
+            "`'t'`, `'e'`, `'a'`; the fourth raises StopIteration."
+          ],
+          "notes": "~5 min. Then: the Countdown class needed three methods for a simple idea. Is there a shorter way?"
+        },
+        {
+          "type": "concept",
+          "tag": "2.9 · Definitions",
+          "title": "yield gives one value and pauses",
+          "points": [
+            "A function with `yield` is a **generator function**",
+            "Calling it returns a **generator** (an iterator)",
+            "Each `next()` continues after the last `yield`",
+            "Local variables are kept"
+          ],
+          "code": ">>> def countdown(start):\n...     while start > 0:\n...         yield start\n...         start -= 1\n...\n>>> g = countdown(3)\n>>> type(g)\n<class 'generator'>\n>>> next(g)\n3\n>>> list(g)\n[2, 1]",
+          "highlight": [
+            3,
+            11
+          ],
+          "notes": "~3 min. Four lines do the work of the whole class: Python writes __iter__ and __next__ and raises StopIteration when the function ends. list(g) gave only the remaining items, because 3 was already taken."
+        },
+        {
+          "type": "code",
+          "tag": "2.9 · Watching it pause",
+          "title": "cook.py: when does each line run?",
+          "code": "def cook():\n    print(\"  cooking momo\")\n    yield \"momo\"\n    print(\"  cooking thukpa\")\n    yield \"thukpa\"\n    print(\"  kitchen closed\")\n\nkitchen = cook()\nprint(\"Nothing cooked yet\")\nfor dish in kitchen:\n    print(\"Serve\", dish)",
+          "highlight": [
+            3,
+            5,
+            8
+          ],
+          "callouts": [
+            "`Nothing cooked yet`",
+            "`  cooking momo` / `Serve momo`",
+            "`  cooking thukpa` / `Serve thukpa`",
+            "`  kitchen closed`"
+          ],
+          "notes": "~4 min. Students put a finger on the running line of cook.py and move it as you step. Predict the output first. kitchen = cook() runs nothing. Picture: a tea seller who makes one cup when you ask, not a hundred in the morning."
+        },
+        {
+          "type": "table",
+          "tag": "2.9 · Figure 2.11",
+          "title": "The for loop and the generator take turns",
+          "headers": [
+            "Loop asks",
+            "cook() runs until",
+            "Loop gets",
+            "Loop prints"
+          ],
+          "rows": [
+            [
+              "1st `next`",
+              "prints `cooking momo`, pauses at `yield`",
+              "`\"momo\"`",
+              "`Serve momo`"
+            ],
+            [
+              "2nd `next`",
+              "prints `cooking thukpa`, pauses at `yield`",
+              "`\"thukpa\"`",
+              "`Serve thukpa`"
+            ],
+            [
+              "3rd `next`",
+              "prints `kitchen closed`, function ends",
+              "StopIteration",
+              "nothing: loop stops"
+            ]
+          ],
+          "caption": "Figure 2.11 as a table: each dish is cooked only when it is asked for (lazy evaluation).",
+          "notes": "~5 min. Lazy evaluation: a value is computed only when needed. It saves memory and allows sequences with no end. Check on the interactive page 'Generators that pause and go on' (generator-pause.html): replace the for loop with print(\"Serve\", next(kitchen)); is 'kitchen closed' printed? (no; cook() waits after yield \"momo\"). return ends the function and gives one value; yield pauses it and gives many, one per next()."
+        },
+        {
+          "type": "question",
+          "tag": "ConcepTest 4",
+          "question": "What does this print, in order?",
+          "code": "def serve():\n    print(\"start\")\n    yield \"momo\"\n    print(\"end\")\n\ng = serve()\nprint(\"ready\")\nprint(next(g))",
+          "options": [
+            "`start`, `ready`, `momo`",
+            "`ready`, `start`, `momo`",
+            "`ready`, `start`, `momo`, `end`",
+            "`ready`, `momo`"
+          ],
+          "answer": "B",
+          "explain": "`serve()` only builds the generator. The body starts at `next(g)` and pauses at `yield`, so `end` never prints.",
+          "notes": "~6 min. Vote, discuss, re-vote. A: thinks calling a generator function runs it (2.9 misconception). C: thinks the body runs to its end, as with return in a normal function. D: thinks next() gives the value without running the lines before yield."
+        },
+        {
+          "type": "code",
+          "tag": "2.9 · Worked example",
+          "title": "tokens.py: an endless generator, used safely",
+          "code": "def tokens(prefix):\n    number = 1\n    while True:\n        yield f\"{prefix}-{number:03d}\"\n        number += 1\n\ndeposit = tokens(\"D\")\nloan = tokens(\"L\")\nprint(next(deposit), next(deposit), next(loan), next(deposit))\nfor t in deposit:\n    if t == \"D-006\":\n        break\n    print(t)\n\n# Output:\n# D-001 D-002 L-001 D-003\n# D-004\n# D-005",
+          "highlight": [
+            3,
+            7,
+            8,
+            12
+          ],
+          "notes": "~4 min. deposit and loan are two generators with two counters. A bank gives token numbers all day; nobody knows the last one. while True is safe: the function stops at each yield. The loop continues from D-004. break is needed; list(deposit) would never finish."
+        },
+        {
+          "type": "code",
+          "tag": "2.9 · Generator expressions",
+          "title": "Round brackets make a generator, not a list",
+          "code": ">>> [n * n for n in range(1, 5)]\n[1, 4, 9, 16]\n>>> sum(n * n for n in range(1, 5))\n30\n>>> big_list = [n for n in range(100000)]\n>>> big_gen = (n for n in range(100000))\n>>> import sys\n>>> sys.getsizeof(big_gen) < 1000 < sys.getsizeof(big_list)\nTrue",
+          "highlight": [
+            3,
+            8
+          ],
+          "notes": "~3 min. Like a list comprehension, with round brackets: it gives one item at a time to sum(). The generator takes under 1,000 bytes; the list many thousands. sys.getsizeof() gives the size of an object in bytes. Choose a generator when you need each item once or there are very many; a list when you need the items again (index, len, second loop)."
+        },
+        {
+          "type": "activity",
+          "tag": "2.9 · Your turn",
+          "title": "A generator of even numbers",
+          "mode": "individual",
+          "minutes": 4,
+          "steps": [
+            "Generator `evens(limit)` yields 2, 4, 6, … up to and including `limit`",
+            "Start with `n = 2` and `while n <= limit:`",
+            "Print `list(evens(10))`",
+            "Add the squares with a generator expression in `sum()`"
+          ],
+          "notes": "~4 min. Expected: [2, 4, 6, 8, 10] and 220 (4 + 16 + 36 + 64 + 100). Solution: print(sum(n * n for n in evens(10)))."
+        },
+        {
+          "type": "code",
+          "tag": "2.10 · A function is a value",
+          "title": "actions.py: functions stored in a dictionary",
+          "code": "def add(a, b):\n    return a + b\n\ndef subtract(a, b):\n    return a - b\n\ndef apply(action, a, b):\n    return action(a, b)              # call whatever came in\n\nactions = {\"+\": add, \"-\": subtract}  # no brackets: do not call yet\nfor symbol in [\"+\", \"-\"]:\n    print(500, symbol, 180, \"=\", apply(actions[symbol], 500, 180))\n\n# Output:\n# 500 + 180 = 680\n# 500 - 180 = 320",
+          "highlight": [
+            8,
+            10
+          ],
+          "notes": "~6 min. Line 10 stores add, the function itself; line 8 calls whatever function came in. Recall: def, parameters, docstring, return (Python I). A first-class object can be stored, put in a list or dict, and passed. Writing add() in the dictionary would call it with no arguments and fail. Buttons in Unit 5 need this: you give a button the name of a function to call. Misconception: f and f() are not the same; f() runs it and stands for its result."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.10 · Figure 2.12",
+          "title": "The function object and the call are different",
+          "mermaid": "flowchart TB\n  A[\"add\"] --> B[\"the function itself<br/>(can be stored, passed)\"]\n  C[\"add(500, 180)\"] --> D[\"runs the body\"] --> E[\"680\"]",
+          "caption": "Figure 2.12: no brackets = the function; brackets = call it.",
+          "notes": "~2 min. Ask: what does x = bill do, and what does x(3) give, for def bill(plates, price=180)? (a second name; 540)."
+        },
+        {
+          "type": "code",
+          "tag": "2.11 · Keyword-only parameters",
+          "title": "The * forces callers to be clear",
+          "code": ">>> def bill(amount, *, discount=0, delivery=0):\n...     return amount - discount + delivery\n...\n>>> bill(1000, discount=100)\n900\n>>> bill(1000, 100)\nTypeError: bill() takes 1 positional argument\nbut 2 were given",
+          "highlight": [
+            1,
+            6
+          ],
+          "callouts": [
+            "After `*`: give by name only",
+            "`*` takes no value",
+            "`/` marks positional-only, as in `len(obj, /)`"
+          ],
+          "notes": "~4 min. Hook: bill(1000, 100, 13): is 100 a discount or a delivery? Now a careless call fails at once instead of giving a wrong bill. def f(a, /): f(1) only; def f(*, a): f(a=1) only. Misconception: the * is not an argument you pass."
+        },
+        {
+          "type": "code",
+          "tag": "2.11 · What the function receives",
+          "title": "passing.py: mutate or reassign?",
+          "code": "def add_item(order):\n    order.append(\"tea\")\n\ndef replace(order):\n    order = [\"pizza\"]\n    return order\n\nmine = [\"momo\"]\nadd_item(mine)\nprint(mine)\nnew = replace(mine)\nprint(mine, new)",
+          "highlight": [
+            2,
+            5
+          ],
+          "callouts": [
+            "`['momo', 'tea']`",
+            "`['momo', 'tea'] ['pizza']`",
+            "`append()` changes the shared list",
+            "`=` moves only the local name"
+          ],
+          "notes": "~4 min. A parameter is another name for the same object the caller gave (aliasing, Python I). Numbers and strings are immutable, so a function can never change the caller's value; it must return a new one. Show Figure 2.13 in the notes if students ask."
+        },
+        {
+          "type": "activity",
+          "tag": "2.11 · Your turn",
+          "title": "A bus ticket with keyword-only options",
+          "mode": "pairs",
+          "minutes": 5,
+          "steps": [
+            "Write `ticket(route, *, seats=1, student=False)`",
+            "Rs 50 per seat, half price for students; return the cost",
+            "Call it for 2 student seats to Patan",
+            "Predict: what does `ticket(\"Patan\", 2)` do?"
+          ],
+          "notes": "~5 min. Expected: 50.0. ticket(\"Patan\", 2) raises TypeError: ticket() takes 1 positional argument but 2 were given, because seats is keyword-only."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "`yield` pauses; calling the function runs nothing yet",
+            "Generators: one item at a time, used once",
+            "A function name without brackets is a value",
+            "After `*`: keyword-only; before `/`: positional-only",
+            "`append()` changes the caller's list; `=` does not"
+          ],
+          "notes": "~1 min. Read the points with the class."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "State one difference between `return` and `yield`.",
+            "For `def bill(amount, *, discount=0)`, correct the call `bill(1000, 100)`."
+          ],
+          "answers": [
+            "`return` ends the function with one value; `yield` pauses it and can give many.",
+            "`bill(1000, discount=100)`"
+          ],
+          "notes": "~4 min. Collect the slips."
+        }
+      ]
+    },
+    {
+      "title": "Variable arguments, scope, modules",
+      "topics": "2.12 – 2.14",
+      "objectives": [
+        "Collect and spread arguments with stars (args, kwargs)",
+        "Predict a name with LEGB, `global` and `nonlocal`",
+        "Create a module and import it in different ways"
+      ],
+      "notes": "Session 9 of 9 (60 min, lab), the fullest session. Before it, try the IDLE steps once on a Windows lab PC: F5 on sale.py should print Subtotal: 250 and With VAT: 282.5, and c.with_vat(100) gives 113.0. They were not tested on Windows; if they fail, use the Command Prompt way (cd to the folder, then python). If lab hours are separate, move shapes.py and Q15 there. Set the assignment at the end.",
+      "slides": [
+        {
+          "type": "starter",
+          "tag": "2.12 · Check yourself",
+          "minutes": 4,
+          "questions": [
+            "For `def f(a, *args, **kwargs)`, what are `a`, `args` and `kwargs` in `f(1, 2, 3, x=4)`?"
+          ],
+          "answers": [
+            "`a` is 1, `args` is the tuple `(2, 3)`, `kwargs` is the dictionary `{'x': 4}`."
+          ],
+          "notes": "~4 min. From Python I memory. Only the stars matter; args and kwargs are customary names."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.12 · Figure 2.14",
+          "title": "A star collects in def and spreads in a call",
+          "mermaid": "flowchart TB\n  A[\"call: total(180, 35, 60)\"] -->|\"def total(*prices): collect\"| B[\"prices = (180, 35, 60)\"]\n  C[\"prices = [180, 35, 60]\"] -->|\"total(*prices): spread\"| D[\"total(180, 35, 60)\"]",
+          "caption": "Figure 2.14: `*args` → tuple, `**kwargs` → dictionary; in a call the stars spread.",
+          "notes": "~3 min. Argument unpacking is the opposite of collecting: f(*items) spreads a sequence, f(**d) spreads a dictionary into keyword arguments. Misconception: total([180, 35]) gives one argument, so args is ([180, 35],); spread it with total(*[180, 35])."
+        },
+        {
+          "type": "code",
+          "tag": "2.12 · Worked example",
+          "title": "mark_sheet.py: collect in def, spread in the call",
+          "code": "def mark_sheet(name, *marks, full=100, **details):\n    percent = sum(marks) / (full * len(marks)) * 100\n    print(f\"{name}: {marks} = {percent:.1f}%\")\n    for key, value in details.items():\n        print(f\"  {key}: {value}\")\n\nmark_sheet(\"Sita\", 78, 64, 85)\nmark_sheet(\"Ram\", 35, 41, full=50, year=1, section=\"B\")\n\nscores = [70, 90]\ninfo = {\"year\": 2, \"section\": \"A\"}\nmark_sheet(\"Gita\", *scores, **info)",
+          "highlight": [
+            1,
+            8,
+            12
+          ],
+          "callouts": [
+            "`Sita: (78, 64, 85) = 75.7%`",
+            "`Ram: (35, 41) = 76.0%` + year, section",
+            "`Gita: (70, 90) = 80.0%` + year, section",
+            "Order: ordinary, `*args`, keyword-only, `**kwargs`"
+          ],
+          "notes": "~8 min. \"Ram\" fills name; 35 and 41 go into the tuple marks. full=50 matches a named parameter (keyword-only, after *marks). year and section match no parameter, so they go into the dictionary details. The last call means mark_sheet(\"Gita\", 70, 90, year=2, section=\"A\"). Check: 227 / 300 = 75.7%; 76 / 100 = 76%; 160 / 200 = 80%."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.13 · Figure 2.15",
+          "title": "LEGB: Python searches from the inside outwards",
+          "mermaid": "flowchart TD\n  subgraph B[\"Built-in: print, len, sum\"]\n    subgraph G[\"Global: names at the top level of the file\"]\n      subgraph E[\"Enclosing: names of the outer function\"]\n        L[\"Local: names of the running function\"]\n      end\n    end\n  end",
+          "caption": "Figure 2.15: Local, Enclosing, Global, Built-in.",
+          "notes": "~2 min. Scope = the part of the program where a name can be used. A nested function is defined inside another; for it, the outer function is the enclosing scope. global x makes assignment change the global variable; nonlocal x the enclosing function's variable."
+        },
+        {
+          "type": "code",
+          "tag": "2.13 · Predict",
+          "title": "scope_demo.py: who changes which x?",
+          "code": "x = \"global\"\ndef outer():\n    x = \"enclosing\"\n    def use_local():\n        x = \"local\"\n    def use_nonlocal():\n        nonlocal x\n        x = \"changed by nonlocal\"\n    def use_global():\n        global x\n        x = \"changed by global\"\n    use_local()\n    print(\"1:\", x)\n    use_nonlocal()\n    print(\"2:\", x)\n    use_global()\n    print(\"3:\", x)\nouter()\nprint(\"4:\", x)",
+          "highlight": [
+            7,
+            10
+          ],
+          "notes": "~4 min. Answers on the next slide. Students write their four predictions alone before you run it. The notes' file has a blank line between the functions; they are removed here to fit. use_local makes a new local x; nonlocal changes outer's x; global changes the file's x."
+        },
+        {
+          "type": "table",
+          "tag": "2.13 · Answers",
+          "title": "scope_demo.py output, line by line",
+          "headers": [
+            "Output",
+            "Why"
+          ],
+          "mono": [
+            0
+          ],
+          "rows": [
+            [
+              "1: enclosing",
+              "`use_local()` made its own `x`"
+            ],
+            [
+              "2: changed by nonlocal",
+              "`nonlocal` changed `outer`'s `x`"
+            ],
+            [
+              "3: changed by nonlocal",
+              "`global` changed the file's `x`; `outer` reads its own first"
+            ],
+            [
+              "4: changed by global",
+              "at the top level, the global `x` is the changed one"
+            ]
+          ],
+          "notes": "~3 min. Line 3 surprises most students. Python decides what is local before the function runs: a name assigned anywhere in a function is local in the whole function, which is why count += 1 without global gives UnboundLocalError. if and for blocks do not make a new scope; functions do. A class body is not in LEGB: write self.balance or Member.total. Closures (make_counter) may be left to reading."
+        },
+        {
+          "type": "activity",
+          "tag": "2.13 · Your turn",
+          "title": "Solve puzzle.py",
+          "mode": "pairs",
+          "minutes": 4,
+          "steps": [
+            "List which `n` is local, enclosing and global",
+            "Follow the calls",
+            "Write the output"
+          ],
+          "code": "n = 1\ndef f():\n    n = 10\n    def g():\n        nonlocal n\n        n += 5\n        return n\n    return g() + n\nprint(f(), n)",
+          "notes": "~4 min. Answer: 30 1. g() changes f's n to 15 and returns 15; + n reads f's n, now 15: 15 + 15 = 30. The global n is still 1."
+        },
+        {
+          "type": "code",
+          "tag": "2.14 · Worked example",
+          "title": "canteen.py: a module many programs share",
+          "code": "\"\"\"Billing functions for the college canteen.\"\"\"\nVAT = 0.13\nmenu = {\"momo\": 180, \"tea\": 35, \"thukpa\": 200}\n\ndef subtotal(*items):\n    \"\"\"Return the price of the items without VAT.\"\"\"\n    return sum(menu[item] for item in items)\n\ndef with_vat(amount):\n    \"\"\"Return the amount including VAT.\"\"\"\n    return round(amount * (1 + VAT), 2)\n\nif __name__ == \"__main__\":\n    print(\"Testing canteen.py\")\n    print(subtotal(\"momo\", \"tea\") == 215)",
+          "highlight": [
+            5,
+            9,
+            13
+          ],
+          "callouts": [
+            "Run directly: `Testing canteen.py`",
+            "then `True`",
+            "The test runs only when run directly"
+          ],
+          "notes": "~5 min. A module is a Python file whose names other programs can use; its name is the file name without .py. To import is to load it. Hook: copying billing functions into three programs means three places to fix when VAT changes. The file's first line is the comment # canteen.py - prices and billing, shared by many programs."
+        },
+        {
+          "type": "code",
+          "tag": "2.14 · Worked example",
+          "title": "sale.py: import the module and use it",
+          "code": "# sale.py - uses the canteen module\nimport canteen\n\namount = canteen.subtotal(\"momo\", \"tea\", \"tea\")\nprint(\"Subtotal:\", amount)\nprint(\"With VAT:\", canteen.with_vat(amount))",
+          "highlight": [
+            2,
+            4
+          ],
+          "callouts": [
+            "`Subtotal: 250`",
+            "`With VAT: 282.5`",
+            "The test block does **not** run",
+            "180 + 35 + 35 = 250; 250 × 1.13 = 282.5"
+          ],
+          "notes": "~3 min. import canteen runs the module's code once, which creates its functions and variables. canteen.subtotal: the dot says which module the name comes from, just as for objects."
+        },
+        {
+          "type": "activity",
+          "tag": "2.14 · Lab",
+          "title": "Make both files and run both",
+          "mode": "pairs",
+          "minutes": 5,
+          "steps": [
+            "Save `canteen.py` and `sale.py` in the **same folder**",
+            "Run `canteen.py` (F5 in IDLE, or `python canteen.py`)",
+            "Run `sale.py`: did the test lines print?",
+            "Write `import canteen`, never `import canteen.py`"
+          ],
+          "notes": "~5 min. ModuleNotFoundError: No module named 'canteen' usually means different folders, or a file saved as canteen.py.txt on a PC that hides extensions. A module is loaded once per run: after editing canteen.py, press F5 on sale.py again. __pycache__ holds bytecode; ignore or delete it."
+        },
+        {
+          "type": "diagram",
+          "tag": "2.14 · Figure 2.16",
+          "title": "The same file, run or imported",
+          "mermaid": "flowchart TD\n  A[canteen.py] -->|\"python canteen.py\"| C[\"__name__ is '__main__'\"]\n  A -->|\"import canteen\"| D[\"__name__ is 'canteen'\"]\n  C --> E[Definitions and test block run]\n  D --> F[Only the definitions run]",
+          "caption": "Figure 2.16 (simplified): code under `if __name__ == \"__main__\":` runs only when the file is run.",
+          "notes": "~3 min. Python gives every module a variable __name__. Ask: what would sale.py print in addition if the two print lines had no if? (Testing canteen.py and True, before Subtotal)."
+        },
+        {
+          "type": "table",
+          "tag": "2.14 · Forms of import",
+          "title": "Four ways to import a module",
+          "headers": [
+            "Form",
+            "Use the name as",
+            "Remarks"
+          ],
+          "mono": [
+            0,
+            1
+          ],
+          "rows": [
+            [
+              "import canteen",
+              "canteen.with_vat(100)",
+              "clearest; no name clashes"
+            ],
+            [
+              "import canteen as c",
+              "c.with_vat(100)",
+              "short name for a long module"
+            ],
+            [
+              "from canteen import with_vat, menu",
+              "with_vat(100)",
+              "only the names you need"
+            ],
+            [
+              "from canteen import *",
+              "with_vat(100)",
+              "avoid: hides where names come from"
+            ]
+          ],
+          "caption": "In the shell after F5 on `sale.py`: `import canteen as c`, then `c.with_vat(100)` gives `113.0`.",
+          "notes": "~4 min. Try them in the shell: IDLE, open sale.py and press F5; or Command Prompt, cd to the folder, then python. Python searches sys.path: the program's folder first, then the standard library, then installed packages. Never save a file as random.py: import random would load your file. Ask: after from canteen import menu, does canteen.VAT work? (No: the name canteen was never imported)."
+        },
+        {
+          "type": "activity",
+          "tag": "Exam preview · Q15",
+          "title": "Find every error in Room",
+          "mode": "pairs",
+          "minutes": 7,
+          "task": "List each error and its effect. Write the repair at home.",
+          "code": "class Room:\n    guests = []\n    def __init__(self, number, beds):\n        self.number = number\n        beds = beds\n    def add(name):\n        if len(self.guests) < self.beds:\n            self.guests.append(name)\nr1 = Room(101, 2)\nr2 = Room(102, 3)\nr1.add(\"Ram\")\nprint(r2.guests)",
+          "notes": "~7 min. Three errors: guests = [] in the class body is one list shared by all rooms (use self.guests = [] in __init__); beds = beds stores nothing (self.beds = beds); add(name) has no self, so r1.add(\"Ram\") gives TypeError: Room.add() takes 1 positional argument but 2 were given, the error the junior sees first. Part (b) at home: silence when full is bad design; raise a custom exception RoomFull."
+        },
+        {
+          "type": "summary",
+          "points": [
+            "`*args` → tuple, `**kwargs` → dict; in a call, stars spread",
+            "LEGB: Local, Enclosing, Global, Built-in",
+            "Assignment makes a local name unless `nonlocal` / `global`",
+            "A module is a `.py` file you import",
+            "`if __name__ == \"__main__\":` protects test code"
+          ],
+          "notes": "~1 min. Read the points with the class."
+        },
+        {
+          "type": "exit",
+          "questions": [
+            "In `def f(a, *b)`, what is `b` in `f(1, 2, 3)`?",
+            "When does the code under `if __name__ == \"__main__\":` run?"
+          ],
+          "answers": [
+            "`(2, 3)`",
+            "Only when the file itself is run, not when it is imported."
+          ],
+          "notes": "~4 min. Collect the slips. Set the assignment 'College library' (two weeks): module college_books.py with Book, ReferenceBook, NotAvailable, a generator available(books), a __name__ test, and desk.py that imports it."
+        }
+      ]
+    }
+  ]
+}
